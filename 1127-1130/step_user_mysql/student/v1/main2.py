@@ -229,14 +229,14 @@ def api_get_users():
 def api_get_user(user_id: int):
     user = db_get_user(user_id)
     if user is None:
-         raise HTTPException(status_code=404, detail={user_id}+"회원을 찾을 수 없습니다.")
+         raise HTTPException(status_code=404, detail=f"{user_id}번 회원을 찾을 수 없습니다.")
     return user
 
 
 @app.put("/api/users/{user_id}/password")
 def api_change_password(user_id: int, body: PasswordUpdate):
     change_password(user_id, body.current_password, body.new_password)
-    return {"message" : "비밀변호가 변경완료 되었습니다."}
+    return {"message" : "비밀번호가 변경되었습니다."}
 
 
 @app.delete("/api/users/{user_id}")
@@ -246,10 +246,99 @@ def api_withdraw(user_id: int, body: UserDelete):
 
 
 #------------------------------------------------------------------------------------
+
+
 MESSAGES = {
-    "signup" : "",
-    "deleted" : "",
-    "password" : ""
+    "signup" : "회원가입이 완료되었습니다."
+    ,"deleted" : "회원 탈퇴가 완료되었습니다."
+    ,"password" : "비밀번호가 변경되었습니다."
+    ,
 }
 
-FIELD_EORROS = 
+FIELD_EORROS = {
+    "name" : "이름은 1~50자로 입력하세요."
+    ,"phone" : "휴대폰 번호는 010-1234-5678 형식으로 입력하세요."
+    ,"password" : "비밀번호는 8~20자로 입력하세요."
+    ,"new_password" : "새 비밀번호는 8~20자로 입력하세요."
+    ,
+}
+
+
+def validation_message(e: ValidationError) -> str:
+    """Pydantic 검증 에러 -> 화면에 보여줄 한글 메시지 (완서본 제공)"""
+    field = e.errors()[0]["loc"][0]
+    return FIELD_EORROS.get(field, "입력값을 확인하세요.")
+
+
+@app.get("/")
+def page_index(request: Request, msg:str = ""):
+    return templates.TemplateResponse(request, "index.html"
+                               , {"users": db_get_users(), "msg": MESSAGES.get(msg, "")})
+
+@app.get("/signup")
+def page_signup_form(request: Request):
+    return templates.TemplateResponse(request, "signup.html", {"error": "", "form": {}})
+
+
+@app.post("/signup")
+def page_signup(
+    request: Request,
+    name: str = Form(...),
+    phone: str = Form(...),
+    password: str = Form(...),
+):
+    form = {"name": name, "phone": phone}
+    try: signup(UserCreate(name=name, phone=phone, password=password))
+    except ValidationError as e:
+        return templates.TemplateResponse(
+            request, "signup.html", {"error" : validation_message(e), "form":form}
+        )
+
+    except HTTPException as e:
+        return templates.TemplateResponse(
+            request, "signup.html", {"error": e.detail, "form": form}, status_code=e.status_code
+        )
+
+    return RedirectResponse("/?msg=signup", status_code=303)
+
+
+
+def render_detail(request: Request, user_id: int, msg: str = "", error: str = "", status_code: int = 200):
+    user = db_get_user(user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail='존재하지 않는 회원입니다.')
+    return templates.TemplateResponse(request, "detail.html", {"user": user, "msg":msg, "error":error}, status_code=status_code)
+
+
+@app.get("/users/{user_id}")
+def page_detail(request: Request, user_id: int, msg: str = ""):
+    return render_detail(request, user_id, msg=MESSAGES.get(msg, ""))
+
+@app.post("/users/{user_id}/password")
+def page_change_password(
+    request: Request,
+    user_id: int,
+    current_password: str = Form(...),
+    new_password: str = Form(...),
+):
+    try:
+        body = PasswordUpdate(current_password=current_password, new_password=new_password)
+        change_password(user_id, body.current_password, body.new_password)
+    except ValidationError as e:
+        return render_detail(request, user_id, error=validation_message(e), status_code=400)
+    except HTTPException as e:
+        if e.status_code == 404:
+            raise
+        return render_detail(request, user_id, error=e.detail, status_code=e.status_code)
+    return RedirectResponse(f"/users/{user_id}?msg=password", status_code=303)
+
+
+@app.post("/users/{user_id}/delete")
+def page_withdraw(request: Request, user_id: int, password: str = Form(...)):
+    try:
+        withdraw(user_id, password)
+    except HTTPException as e:
+        if e.status_code == 404:
+            raise
+        return render_detail(request, user_id, error=e.detail, status_code=e.status_code)
+    return RedirectResponse("/?msg=deleted", status_code=303)
