@@ -35,7 +35,8 @@
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import List
-
+import os
+from dotenv import load_dotenv
 import bcrypt
 import pymysql
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -43,7 +44,7 @@ from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field, ValidationError
 
-
+load_dotenv
 # ---------------------------------------------------------------------
 # STEP 1. DB 접속 정보
 # ---------------------------------------------------------------------
@@ -56,14 +57,20 @@ from pydantic import BaseModel, Field, ValidationError
 #   charset     : "utf8mb4"                          (한글·이모지 저장)
 #   cursorclass : pymysql.cursors.DictCursor        (결과를 dict로 받기)
 DB_CONFIG = {
-    # 여기에 작성
+   "host"         : os.getenv("DB_HOST", "127.0.0.1")
+   ,"port"        : int(os.getenv("DB_PORT", "3306"))
+   ,"user"        : os.getenv("DB_USER", "root")
+   ,"password"    : os.getenv("DB_PASSWORD")
+   ,"database"    : os.getenv("DB_NAME", "fastapi_db")
+   ,"charset"     : "utf8mb4"                          #(한글·이모지 저장)
+   ,"cursorclass" : pymysql.cursors.DictCursor        #(결과를 dict로 받기)
 }
 
 
 def get_connection():
     # TODO 1-2: pymysql.connect(**DB_CONFIG) 를 반환하세요.
     #   ** 는 딕셔너리를 키=값 인자로 풀어서 전달하는 문법입니다.
-    pass
+    return pymysql.connect(**DB_CONFIG)
 
 
 # ---------------------------------------------------------------------
@@ -78,6 +85,14 @@ def get_connection():
 #   created_at  DATETIME        DEFAULT CURRENT_TIMESTAMP
 #   updated_at  DATETIME        DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 CREATE_USER_TABLE = """
+CREATE TABLE IF NOT EXISTS user (
+    id         INT AUTO_INCREMENT PRIMARY KEY,   
+    name       VARCHAR(50)  NOT NULL,           
+    phone      VARCHAR(13)  NOT NULL UNIQUE,    
+    password   VARCHAR(255) NOT NULL,           
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,                              
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP   
+)
 """
 
 
