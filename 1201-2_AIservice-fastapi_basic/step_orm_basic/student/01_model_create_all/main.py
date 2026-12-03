@@ -21,6 +21,9 @@
 from fastapi import FastAPI
 from sqlalchemy import Column, Integer, String, create_engine
 from sqlalchemy.orm import declarative_base
+import os
+from dotenv import load_dotenv
+load_dotenv()
 
 # ---------------------------------------------------------------------
 # STEP 1. DB 연결
@@ -28,7 +31,7 @@ from sqlalchemy.orm import declarative_base
 # TODO 1-1: DATABASE_URL 작성
 #   형식: "mysql+pymysql://계정:비밀번호@localhost:3306/db_name"
 #          └DB종류┘└드라이버┘
-DATABASE_URL = "mysql+pymysql://root:mysql1234@localhost:3306/fastapi_db"
+DATABASE_URL = os.environ["DATABASE_URL"]
 
 # TODO 1-2: engine = create_engine(DATABASE_URL)
 engine = create_engine(DATABASE_URL)

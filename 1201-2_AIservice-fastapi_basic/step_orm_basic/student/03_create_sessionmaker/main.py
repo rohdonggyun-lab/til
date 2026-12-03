@@ -19,12 +19,14 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from sqlalchemy import Column, Integer, String, create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-
+import os
+from dotenv import load_dotenv
+load_dotenv()
 app = FastAPI()
 
-DATABASE_URL = ""    # TODO 1-1
+DATABASE_URL = os.environ["DATABASE_URL"]     # TODO 1-1
 # TODO 1-2: engine = create_engine(DATABASE_URL)
-
+engine = create_engine(DATABASE_URL)
 # ---------------------------------------------------------------------
 # STEP 1. 세션 공장
 # ---------------------------------------------------------------------
@@ -32,13 +34,13 @@ DATABASE_URL = ""    # TODO 1-1
 #   autocommit=False : 직접 commit() 해야 저장 (SQLAlchemy 2.0은 False만 가능)
 #   autoflush=False  : 쿼리 전에 자동 flush 하지 않음
 #   bind=engine      : 사용할 DB 엔진
-
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 # ---------------------------------------------------------------------
 # STEP 2. Base / User / UserCreate / create_all  (실습 02와 동일)
 # ---------------------------------------------------------------------
 # TODO 2
-
+Base = declarative_base()
 
 # ---------------------------------------------------------------------
 # STEP 3. 입력 API — 세션을 직접 만들고 닫기

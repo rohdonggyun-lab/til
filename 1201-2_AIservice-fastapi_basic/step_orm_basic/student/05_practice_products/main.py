@@ -43,23 +43,60 @@
 from datetime import datetime
 from typing import List
 
+import os
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Boolean, Column, DateTime, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
+load_dotenv()
 # TODO 1: DATABASE_URL / engine / SessionLocal / Base
-
+DATABASE_URL = os.getnev["DATABASE_URL"]
+engine = create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+Base = declarative_base()
 # TODO 2: Product 모델
+class Product(Base):
+    __tablename__ = "products"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False, index=True)
+    price = Column(Integer, nullable=False)
+    is_sold_out = Column(Boolean, default=False)
+    created_at = Column(datetime, default=datetime.now)   
+
 
 # TODO 3: ProductCreate / ProductOut
+class ProductCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    price: int = Field(ge=0)
+    is_sold_out: bool = False
+
+
+class ProductOut(BaseModel):
+    id: int
+    name: str
+    price: int
+    is_sold_out: bool = False
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
 
 # TODO 4: get_db
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 # TODO 5: create_all + app = FastAPI(...)
 app = FastAPI(title="7.1 실습 05 - 상품 관리")
 
 # TODO 6: POST /products/
+@app.get("/products/", response_model=ProductCreate)
+def create_product(product: ProductCreate, db: Session = Depends(get_db)):
+    new_product = Product(productname=product.name, price=product.price)
 
 # TODO 7: GET /products/
 
