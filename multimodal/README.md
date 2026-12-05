@@ -14,4 +14,4 @@ PDF 안의 글·표·그림을 모두 읽는 RAG를 단계별로 만들고, 마�
 | [1111_streamlit_assistant](./1111_streamlit_assistant) | 패션 RAG를 Streamlit 웹 앱으로 | `app.py`, `fashion_rag_core.py` |
 
 - 원본 PDF, 데이터셋 이미지, 벡터 DB는 넣지 않았습니다. 노트북은 실행 결과를 지운 상태입니다.
-- 이 흐름을 발전시킨 결과물: [fashionRAG-assistant](https://github.com/rohdonggyun-lab/fashionRAG-assistant), [multimodal-rag](https://github.com/rohdonggyun-lab/multimodal-rag)
+- 이 흐름을 발전시킨 결과물: [proj-fashion-stylist](https://github.com/rohdonggyun-lab/proj-fashion-stylist), [proj-ir-report](https://github.com/rohdonggyun-lab/proj-ir-report)

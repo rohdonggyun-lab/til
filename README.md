@@ -290,5 +290,5 @@
 
 ## 🚀 관련 결과물
 
-- [fashionRAG-assistant](https://github.com/rohdonggyun-lab/fashionRAG-assistant) — 이미지를 직접 검색해 스타일링을 조언하는 멀티모달 RAG
-- [multimodal-rag](https://github.com/rohdonggyun-lab/multimodal-rag) — IR 자료의 표·그래프까지 읽어 수치로 답하는 문서 RAG
+- [proj-fashion-stylist](https://github.com/rohdonggyun-lab/proj-fashion-stylist) — 이미지를 직접 검색해 스타일링을 조언하는 멀티모달 RAG
+- [proj-ir-report](https://github.com/rohdonggyun-lab/proj-ir-report) — IR 자료의 표·그래프까지 읽어 수치로 답하는 문서 RAG
