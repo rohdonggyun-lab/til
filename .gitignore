@@ -1,0 +1,7 @@
+# 내려받은 라이브러리·가상환경
+lib/
+*.jar
+venv/
+.venv/
+__pycache__/
+.env
