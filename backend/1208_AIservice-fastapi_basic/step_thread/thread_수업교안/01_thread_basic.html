@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>쓰레드 기본 — 만들기 · 시작 · 기다리기 — 동작 원리</title><style>
+:root{--blue:#2563EB;--blue-l:#EFF6FF;--blue-b:#BFDBFE;--pur:#7C3AED;--pur-l:#F5F3FF;--pur-b:#DDD6FE;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--panel:#F8FAFC;--red:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink)}
+body{font-family:'D2Coding','JetBrains Mono','Cascadia Code',Consolas,'Malgun Gothic','Apple SD Gothic Neo',monospace;line-height:1.6}
+.bar{height:5px;background:linear-gradient(90deg,var(--blue),var(--pur))}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 48px}
+header .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{background:var(--pur);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+h1{font-size:26px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--muted);margin:8px 0 14px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chip{border:1px solid var(--blue-b);background:var(--blue-l);color:var(--blue);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.chip.p{border-color:var(--pur-b);background:var(--pur-l);color:var(--pur)}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+nav.toc a{color:var(--ink);text-decoration:none;font-size:13px;padding:4px 10px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+nav.toc a:hover{border-color:var(--blue);color:var(--blue)}
+section.card{border:1px solid var(--line);border-radius:14px;padding:18px 18px 12px;margin:20px 0;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+section.card h2{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+section.card h2 .n{background:var(--blue);color:#fff;border-radius:8px;padding:0 8px;font-size:14px}
+.lead{color:#334155;margin:4px 0 12px;font-size:14px}
+svg{width:100%;height:auto;display:block;font-family:inherit}
+ul.notes{margin:10px 0 4px;padding-left:20px;font-size:13.5px;color:#334155}
+ul.notes li{margin:3px 0}
+code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.92em}
+.todo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:6px}
+.todo div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;background:#fff}
+.todo b{color:var(--pur)}
+footer{margin-top:28px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+.pager{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}
+.pager a{color:var(--blue);text-decoration:none;font-weight:700}
+table.cmp{width:100%;border-collapse:collapse;font-size:13.5px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.cmp th{background:var(--panel)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+a.c{display:block;border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:var(--ink);background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+a.c:hover{border-color:var(--blue)} a.c .b{background:var(--blue);color:#fff;border-radius:8px;padding:0 8px;margin-right:8px;font-weight:700}
+a.c small{display:block;color:var(--muted);margin-top:8px;font-size:12.5px}
+
+pre.code{background:#0F172A;color:#E2E8F0;border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.6;overflow:auto;margin:12px 0 6px;font-family:inherit}
+pre.code .c{color:#94A3B8} pre.code .k{color:#C4B5FD} pre.code .s{color:#86EFAC}
+div.def{border-left:4px solid var(--pur);background:var(--pur-l);padding:10px 14px;border-radius:8px;margin:6px 0 14px;font-size:14px;color:#1E1B4B}
+div.def b{color:var(--pur)}
+.space{height:12px}
+</style></head>
+<body><div class="bar"></div><div class="wrap">
+<header><div class="top"><span class="badge">쓰레드 · 01</span><h1>쓰레드 기본 — 만들기 · 시작 · 기다리기</h1></div>
+<p class="sub">threading.Thread 로 작업을 동시에 실행하고 start() / join() 의 역할을 이해</p><div class="chips"><span class="chip">01_thread_basic.py</span><span class="chip p">python 01_thread_basic.py</span><span class="chip">[1] 3초 · [2] 1초</span></div></header>
+<nav class="toc"><a href="#time">1. 순차 vs 쓰레드 (실측)</a><a href="#flow">2. start() 와 join() — 메인 쓰레드의 흐름</a><a href="#mistake">3. 가장 흔한 실수 — target=func()</a></nav>
+<section class="card" id="time"><h2><span class="n">1</span>순차 vs 쓰레드 (실측)</h2><p class="lead"><code>01_thread_basic.py</code> 의 [1] · [2] 결과입니다.</p><div class="def"><b>쓰레드</b>를 쓰면 <b>기다리는 작업</b>(다운로드 · DB · 네트워크)을 겹쳐서 진행할 수 있습니다. 3개를 순서대로 하면 3초, 동시에 하면 가장 긴 1초.</div><div class="space"></div><svg viewBox="0 0 1100 300" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><rect x="10" y="10" width="1080" height="112" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="24" y="40" font-size="13.5" fill="#0F172A" font-weight="800" text-anchor="start" xml:space="preserve">순차 실행 (3번 호출)</text>
+<rect x="200" y="22" width="270" height="24" rx="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="335.0" y="37.96" font-size="11" fill="#2563EB" font-weight="700" text-anchor="middle" xml:space="preserve">download(파일A, 1)</text>
+<rect x="470" y="54" width="270" height="24" rx="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="605.0" y="69.96" font-size="11" fill="#2563EB" font-weight="700" text-anchor="middle" xml:space="preserve">download(파일B, 1)</text>
+<rect x="740" y="86" width="270" height="24" rx="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="875.0" y="101.96" font-size="11" fill="#2563EB" font-weight="700" text-anchor="middle" xml:space="preserve">download(파일C, 1)</text>
+<text x="1074" y="44" font-size="17" fill="#B42318" font-weight="800" text-anchor="end" xml:space="preserve">3.00초</text>
+<rect x="10" y="134" width="1080" height="112" rx="10" fill="#fff" stroke="#E2E8F0" stroke-width="1"/>
+<text x="24" y="164" font-size="13.5" fill="#0F172A" font-weight="800" text-anchor="start" xml:space="preserve">쓰레드 3개</text>
+<rect x="200" y="146" width="270" height="24" rx="5" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.2"/>
+<text x="335.0" y="161.96" font-size="11" fill="#7C3AED" font-weight="700" text-anchor="middle" xml:space="preserve">download(파일A, 1)</text>
+<rect x="200" y="178" width="270" height="24" rx="5" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.2"/>
+<text x="335.0" y="193.96" font-size="11" fill="#7C3AED" font-weight="700" text-anchor="middle" xml:space="preserve">download(파일B, 1)</text>
+<rect x="200" y="210" width="270" height="24" rx="5" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.2"/>
+<text x="335.0" y="225.96" font-size="11" fill="#7C3AED" font-weight="700" text-anchor="middle" xml:space="preserve">download(파일C, 1)</text>
+<text x="1074" y="168" font-size="17" fill="#067647" font-weight="800" text-anchor="end" xml:space="preserve">1.00초</text>
+<line x1="200" y1="274" x2="1010" y2="274" stroke="#CBD5E1" stroke-width="1.2"/>
+<line x1="200" y1="270" x2="200" y2="278" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="200" y="292" font-size="10.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">0초</text>
+<line x1="335.0" y1="270" x2="335.0" y2="278" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="335.0" y="292" font-size="10.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">0.5초</text>
+<line x1="470.0" y1="270" x2="470.0" y2="278" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="470.0" y="292" font-size="10.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">1초</text>
+<line x1="605.0" y1="270" x2="605.0" y2="278" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="605.0" y="292" font-size="10.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">1.5초</text>
+<line x1="740.0" y1="270" x2="740.0" y2="278" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="740.0" y="292" font-size="10.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">2초</text>
+<line x1="875.0" y1="270" x2="875.0" y2="278" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="875.0" y="292" font-size="10.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">2.5초</text>
+<line x1="1010.0" y1="270" x2="1010.0" y2="278" stroke="#94A3B8" stroke-width="1.2"/>
+<text x="1010.0" y="292" font-size="10.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">3초</text></svg><div class="space"></div><pre class="code">import threading, time
+
+def download(name, seconds):
+    time.sleep(seconds)                <span class="c"># 기다리는 작업 (파일 다운로드 흉내)</span>
+
+threads = []
+for name in ["파일A", "파일B", "파일C"]:
+    t = threading.Thread(target=download, args=(name, 1))
+    t.start()                          <span class="c"># 쓰레드 시작 → 기다리지 않고 바로 다음 줄로</span>
+    threads.append(t)
+
+for t in threads:
+    t.join()                           <span class="c"># 끝날 때까지 기다림</span></pre></section><section class="card" id="flow"><h2><span class="n">2</span>start() 와 join() — 메인 쓰레드의 흐름</h2><p class="lead">메인은 start() 로 일을 맡긴 뒤 계속 진행하고, join() 에서 결과를 기다립니다.</p><svg viewBox="0 0 1100 300" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><text x="20" y="30" font-size="13" fill="#067647" font-weight="800" text-anchor="start" xml:space="preserve">MainThread</text>
+<line x1="130" y1="26" x2="1060" y2="26" stroke="#067647" stroke-width="3"/>
+<circle cx="200" cy="26" r="7" fill="#067647"/>
+<text x="200" y="54" font-size="11" fill="#067647" font-weight="700" text-anchor="middle" xml:space="preserve">start(A)</text>
+<path d="M200,34 L200,92" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="200" y="82" width="420" height="28" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="214" y="101" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="start" xml:space="preserve">Thread-1 : download(파일A, 1) 실행 중</text>
+<path d="M624,96 L840,96 L840,40" fill="none" stroke="#7C3AED" stroke-width="1.7" marker-end="url(#ah-purple)" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="300" cy="26" r="7" fill="#067647"/>
+<text x="300" y="54" font-size="11" fill="#067647" font-weight="700" text-anchor="middle" xml:space="preserve">start(B)</text>
+<path d="M300,34 L300,142" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="300" y="132" width="420" height="28" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="314" y="151" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="start" xml:space="preserve">Thread-2 : download(파일B, 1) 실행 중</text>
+<path d="M724,146 L860,146 L860,40" fill="none" stroke="#7C3AED" stroke-width="1.7" marker-end="url(#ah-purple)" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="400" cy="26" r="7" fill="#067647"/>
+<text x="400" y="54" font-size="11" fill="#067647" font-weight="700" text-anchor="middle" xml:space="preserve">start(C)</text>
+<path d="M400,34 L400,192" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="400" y="182" width="420" height="28" rx="6" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.2"/>
+<text x="414" y="201" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="start" xml:space="preserve">Thread-3 : download(파일C, 1) 실행 중</text>
+<path d="M824,196 L880,196 L880,40" fill="none" stroke="#7C3AED" stroke-width="1.7" marker-end="url(#ah-purple)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="820" y="230" width="0" height="0" rx="0" fill="#fff" stroke="#fff" stroke-width="0"/>
+<circle cx="880" cy="26" r="8" fill="#7C3AED"/>
+<text x="904" y="64" font-size="11.5" fill="#7C3AED" font-weight="800" text-anchor="start" xml:space="preserve">join() 3번 — 모두 끝날 때까지 대기</text>
+<rect x="130" y="230" width="930" height="56" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="146" y="254" font-size="12" text-anchor="start" xml:space="preserve"><tspan fill="#2563EB" font-weight="800">start()</tspan><tspan fill="#0F172A" font-weight="400"> : 새 쓰레드에서 실행을 시작하고 메인은 바로 다음 줄로 진행</tspan></text>
+<text x="146" y="276" font-size="12" text-anchor="start" xml:space="preserve"><tspan fill="#7C3AED" font-weight="800">join()</tspan><tspan fill="#0F172A" font-weight="400"> : 그 쓰레드가 끝날 때까지 메인이 기다림 → 결과를 읽거나 시간을 재기 전에 필수</tspan></text></svg><div class="space"></div><table class="cmp"><tr><th>메서드</th><th>의미</th></tr><tr><td><code>Thread(target=함수, args=(...))</code></td><td>쓰레드 생성. <code>target</code> 에는 <b>괄호 없이</b> 함수 이름만</td></tr><tr><td><code>start()</code></td><td>쓰레드 실행 시작 (기다리지 않고 바로 다음 줄로)</td></tr><tr><td><code>join()</code></td><td>그 쓰레드가 끝날 때까지 기다림</td></tr><tr><td><code>threading.current_thread().name</code></td><td>지금 실행 중인 쓰레드 이름 (MainThread, Thread-1 …)</td></tr></table></section><section class="card" id="mistake"><h2><span class="n">3</span>가장 흔한 실수 — target=func()</h2><p class="lead">0.3초짜리 작업 3개로 실측했습니다. 괄호 하나 때문에 쓰레드가 아무 일도 하지 않습니다.</p><svg viewBox="0 0 1100 220" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><rect x="10" y="14" width="1080" height="86" rx="10" fill="#ECFDF3" stroke="#ABEFC6" stroke-width="1.3"/>
+<text x="28" y="48" font-size="14" fill="#067647" font-weight="800" text-anchor="start" xml:space="preserve">✓ Thread(target=download, args=(…))</text>
+<text x="28" y="76" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">함수를 '넘김' → 새 쓰레드가 실행</text>
+<text x="1070" y="64" font-size="15" fill="#067647" font-weight="800" text-anchor="end" xml:space="preserve">동시에 → 0.30초</text>
+<rect x="10" y="114" width="1080" height="86" rx="10" fill="#FEF3F2" stroke="#FECDCA" stroke-width="1.3"/>
+<text x="28" y="148" font-size="14" fill="#B42318" font-weight="800" text-anchor="start" xml:space="preserve">✕ Thread(target=download(…))</text>
+<text x="28" y="176" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">괄호 때문에 메인이 지금 바로 실행 → 결과 None 이 target</text>
+<text x="1070" y="164" font-size="15" fill="#B42318" font-weight="800" text-anchor="end" xml:space="preserve">순차와 같음 → 0.90초</text></svg></section><section class="card" id="todo"><h2><span class="n">✓</span>main.py TODO와 그림 연결</h2><p class="lead">그림의 각 부분이 학생용 main.py의 어느 TODO인지 표시했습니다.</p><div class="todo"><div><b>TODO 1</b> 순차 호출 → 그림 1 위</div><div><b>TODO 2</b> 쓰레드 3개 start · join → 그림 1 아래 · 그림 2</div><div><b>TODO 3</b> 파일D 쓰레드 start → join → 그림 2</div></div></section>
+<div class="pager"><a href="index.html">← 전체 목차</a><a href="index.html">목차</a><a href="02_args_result_daemon.html">02 인자 · 결과 · 클래스 · 데몬 →</a></div>
+<footer>step_thread/01_thread_basic.py</footer>
+</div></body></html>

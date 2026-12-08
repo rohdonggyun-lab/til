@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>파이썬 쓰레드 — 개념과 동작 원리</title><style>
+:root{--blue:#2563EB;--blue-l:#EFF6FF;--blue-b:#BFDBFE;--pur:#7C3AED;--pur-l:#F5F3FF;--pur-b:#DDD6FE;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--panel:#F8FAFC;--red:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink)}
+body{font-family:'D2Coding','JetBrains Mono','Cascadia Code',Consolas,'Malgun Gothic','Apple SD Gothic Neo',monospace;line-height:1.6}
+.bar{height:5px;background:linear-gradient(90deg,var(--blue),var(--pur))}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 48px}
+header .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{background:var(--pur);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+h1{font-size:26px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--muted);margin:8px 0 14px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chip{border:1px solid var(--blue-b);background:var(--blue-l);color:var(--blue);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.chip.p{border-color:var(--pur-b);background:var(--pur-l);color:var(--pur)}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+nav.toc a{color:var(--ink);text-decoration:none;font-size:13px;padding:4px 10px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+nav.toc a:hover{border-color:var(--blue);color:var(--blue)}
+section.card{border:1px solid var(--line);border-radius:14px;padding:18px 18px 12px;margin:20px 0;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+section.card h2{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+section.card h2 .n{background:var(--blue);color:#fff;border-radius:8px;padding:0 8px;font-size:14px}
+.lead{color:#334155;margin:4px 0 12px;font-size:14px}
+svg{width:100%;height:auto;display:block;font-family:inherit}
+ul.notes{margin:10px 0 4px;padding-left:20px;font-size:13.5px;color:#334155}
+ul.notes li{margin:3px 0}
+code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.92em}
+.todo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:6px}
+.todo div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;background:#fff}
+.todo b{color:var(--pur)}
+footer{margin-top:28px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+.pager{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}
+.pager a{color:var(--blue);text-decoration:none;font-weight:700}
+table.cmp{width:100%;border-collapse:collapse;font-size:13.5px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.cmp th{background:var(--panel)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+a.c{display:block;border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:var(--ink);background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+a.c:hover{border-color:var(--blue)} a.c .b{background:var(--blue);color:#fff;border-radius:8px;padding:0 8px;margin-right:8px;font-weight:700}
+a.c small{display:block;color:var(--muted);margin-top:8px;font-size:12.5px}
+
+pre.code{background:#0F172A;color:#E2E8F0;border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.6;overflow:auto;margin:12px 0 6px;font-family:inherit}
+pre.code .c{color:#94A3B8} pre.code .k{color:#C4B5FD} pre.code .s{color:#86EFAC}
+div.def{border-left:4px solid var(--pur);background:var(--pur-l);padding:10px 14px;border-radius:8px;margin:6px 0 14px;font-size:14px;color:#1E1B4B}
+div.def b{color:var(--pur)}
+.space{height:12px}
+</style></head>
+<body><div class="bar"></div><div class="wrap">
+<header><div class="top"><span class="badge">step_thread</span><h1>파이썬 쓰레드</h1></div>
+<p class="sub">FastAPI 를 이해하기 위한 단계별 실습 — threading · Lock · GIL · ThreadPoolExecutor · Queue</p><div class="chips"><span class="chip">threading</span><span class="chip p">Lock</span><span class="chip">GIL</span><span class="chip p">ThreadPoolExecutor</span><span class="chip">Queue</span><span class="chip p">FastAPI 쓰레드 풀</span></div></header>
+<nav class="toc"><a href="#flow">1. 학습 흐름</a><a href="#concept">2. 프로세스와 쓰레드</a><a href="#map">3. 개념 지도</a><a href="#summary">4. 핵심 정리</a><a href="#mistakes">5. 자주 하는 실수</a><a href="#steps">6. 단계별 그림</a></nav>
+<section class="card" id="flow"><h2><span class="n">1</span>학습 흐름</h2><p class="lead">★ 표시는 가장 중요한 단계입니다. 03 의 Lock 과 07 의 FastAPI 실행 방식이 이후 DB · 인증 수업과 직접 연결됩니다.</p><svg viewBox="0 0 1100 290" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><text x="10" y="24" font-size="13" fill="#0F172A" font-weight="700" text-anchor="start" xml:space="preserve">실행하기 → 결과 다루기 → 안전하게 → 빨라지는 조건 → 실무 도구 → FastAPI 로 연결 → 종합</text>
+<rect x="10" y="49" width="252" height="80" rx="10" fill="#1E293B" opacity="0.05"/>
+<rect x="10" y="46" width="252" height="80" rx="10" fill="#fff" stroke="#BFDBFE" stroke-width="1.3"/>
+<text x="136.0" y="80" font-size="14" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">01 쓰레드 기본</text>
+<text x="136.0" y="104" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">start · join</text>
+<path d="M265,86 L282,86" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="286" y="49" width="252" height="80" rx="10" fill="#1E293B" opacity="0.05"/>
+<rect x="286" y="46" width="252" height="80" rx="10" fill="#fff" stroke="#BFDBFE" stroke-width="1.3"/>
+<text x="412.0" y="80" font-size="14" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">02 인자 · 결과</text>
+<text x="412.0" y="104" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">args · 데몬</text>
+<path d="M541,86 L558,86" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="562" y="49" width="252" height="80" rx="10" fill="#1E293B" opacity="0.05"/>
+<rect x="562" y="46" width="252" height="80" rx="10" fill="#fff" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="688.0" y="80" font-size="14" fill="#7C3AED" font-weight="800" text-anchor="middle" xml:space="preserve">03 경쟁 상태</text>
+<text x="688.0" y="104" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">Lock ★</text>
+<path d="M817,86 L834,86" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="838" y="49" width="252" height="80" rx="10" fill="#1E293B" opacity="0.05"/>
+<rect x="838" y="46" width="252" height="80" rx="10" fill="#fff" stroke="#BFDBFE" stroke-width="1.3"/>
+<text x="964.0" y="80" font-size="14" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">04 GIL</text>
+<text x="964.0" y="104" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">I/O vs CPU</text>
+<rect x="10" y="161" width="252" height="80" rx="10" fill="#1E293B" opacity="0.05"/>
+<rect x="10" y="158" width="252" height="80" rx="10" fill="#fff" stroke="#BFDBFE" stroke-width="1.3"/>
+<text x="136.0" y="192" font-size="14" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">05 쓰레드 풀</text>
+<text x="136.0" y="216" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">Future</text>
+<path d="M265,198 L282,198" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="286" y="161" width="252" height="80" rx="10" fill="#1E293B" opacity="0.05"/>
+<rect x="286" y="158" width="252" height="80" rx="10" fill="#fff" stroke="#BFDBFE" stroke-width="1.3"/>
+<text x="412.0" y="192" font-size="14" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">06 Queue</text>
+<text x="412.0" y="216" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">생산자 · 소비자</text>
+<path d="M541,198 L558,198" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="562" y="161" width="252" height="80" rx="10" fill="#1E293B" opacity="0.05"/>
+<rect x="562" y="158" width="252" height="80" rx="10" fill="#fff" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="688.0" y="192" font-size="14" fill="#7C3AED" font-weight="800" text-anchor="middle" xml:space="preserve">07 FastAPI</text>
+<text x="688.0" y="216" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">def vs async def ★</text>
+<path d="M817,198 L834,198" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="838" y="161" width="252" height="80" rx="10" fill="#1E293B" opacity="0.05"/>
+<rect x="838" y="158" width="252" height="80" rx="10" fill="#2563EB" stroke="#2563EB" stroke-width="1.3"/>
+<text x="964.0" y="192" font-size="14" fill="#fff" font-weight="800" text-anchor="middle" xml:space="preserve">08 종합</text>
+<text x="964.0" y="216" font-size="11.5" fill="#E0E7FF" font-weight="400" text-anchor="middle" xml:space="preserve">한정 수량 주문</text>
+<path d="M964.0,128 L964.0,140 L136.0,140 L136.0,154" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="10" y="252" width="1080" height="34" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="26" y="274" font-size="12" fill="#334155" font-weight="400" text-anchor="start" xml:space="preserve">01~06 · 08 은 python 파일명.py 로 실행 (표준 라이브러리) · 07 은 pip install -r requirements.txt 후 uvicorn</text></svg></section><section class="card" id="concept"><h2><span class="n">2</span>프로세스와 쓰레드</h2><p class="lead">모든 단계의 출발점입니다. 쓰레드는 메모리를 <b>공유</b>하기 때문에 편하지만, 같은 데이터를 동시에 고치면 문제가 생깁니다(03).</p><div class="def"><b>프로세스</b> = 실행 중인 프로그램 하나 · <b>쓰레드</b> = 프로세스 안에서 일하는 실행 흐름. 프로그램이 시작되면 <b>MainThread</b> 하나가 있고, 쓰레드를 더 만들면 여러 작업이 동시에 진행되는 것처럼 실행됩니다.</div><div class="space"></div><svg viewBox="0 0 1100 300" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><rect x="10" y="13" width="530" height="280" rx="12" fill="#1E293B" opacity="0.05"/>
+<rect x="10" y="10" width="530" height="280" rx="12" fill="#fff" stroke="#BFDBFE" stroke-width="1.5"/>
+<text x="28" y="38" font-size="13.5" fill="#2563EB" font-weight="800" text-anchor="start" xml:space="preserve">프로세스 A  (python main.py)</text>
+<rect x="28" y="54" width="494" height="70" rx="10" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.2"/>
+<text x="44" y="80" font-size="12.5" fill="#7C3AED" font-weight="800" text-anchor="start" xml:space="preserve">메모리 (변수 · 리스트 · dict)</text>
+<text x="44" y="104" font-size="11.5" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">같은 프로세스의 쓰레드끼리 공유</text>
+<rect x="28" y="150" width="156" height="120" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+<text x="106" y="178" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">MainThread</text>
+<line x1="88" y1="192" x2="82" y2="252" stroke="#2563EB" stroke-width="2"/>
+<line x1="106" y1="192" x2="100" y2="252" stroke="#2563EB" stroke-width="2"/>
+<line x1="124" y1="192" x2="118" y2="252" stroke="#2563EB" stroke-width="2"/>
+<path d="M106,146 L106,128" fill="none" stroke="#7C3AED" stroke-width="1.7" marker-end="url(#ah-purple)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="196" y="150" width="156" height="120" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+<text x="274" y="178" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">Thread-1</text>
+<line x1="256" y1="192" x2="250" y2="252" stroke="#2563EB" stroke-width="2"/>
+<line x1="274" y1="192" x2="268" y2="252" stroke="#2563EB" stroke-width="2"/>
+<line x1="292" y1="192" x2="286" y2="252" stroke="#2563EB" stroke-width="2"/>
+<path d="M274,146 L274,128" fill="none" stroke="#7C3AED" stroke-width="1.7" marker-end="url(#ah-purple)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="364" y="150" width="156" height="120" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+<text x="442" y="178" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">Thread-2</text>
+<line x1="424" y1="192" x2="418" y2="252" stroke="#2563EB" stroke-width="2"/>
+<line x1="442" y1="192" x2="436" y2="252" stroke="#2563EB" stroke-width="2"/>
+<line x1="460" y1="192" x2="454" y2="252" stroke="#2563EB" stroke-width="2"/>
+<path d="M442,146 L442,128" fill="none" stroke="#7C3AED" stroke-width="1.7" marker-end="url(#ah-purple)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="560" y="13" width="530" height="280" rx="12" fill="#1E293B" opacity="0.05"/>
+<rect x="560" y="10" width="530" height="280" rx="12" fill="#fff" stroke="#E2E8F0" stroke-width="1.5"/>
+<text x="578" y="38" font-size="13.5" fill="#475569" font-weight="800" text-anchor="start" xml:space="preserve">프로세스 B  (python main.py 한 번 더)</text>
+<rect x="578" y="54" width="494" height="70" rx="10" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.2"/>
+<text x="594" y="80" font-size="12.5" fill="#7C3AED" font-weight="800" text-anchor="start" xml:space="preserve">메모리 (변수 · 리스트 · dict)</text>
+<text x="594" y="104" font-size="11.5" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">같은 프로세스의 쓰레드끼리 공유</text>
+<rect x="578" y="150" width="156" height="120" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.2"/>
+<text x="656" y="178" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">MainThread</text>
+<line x1="638" y1="192" x2="632" y2="252" stroke="#2563EB" stroke-width="2"/>
+<line x1="656" y1="192" x2="650" y2="252" stroke="#2563EB" stroke-width="2"/>
+<line x1="674" y1="192" x2="668" y2="252" stroke="#2563EB" stroke-width="2"/>
+<path d="M656,146 L656,128" fill="none" stroke="#7C3AED" stroke-width="1.7" marker-end="url(#ah-purple)" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="760" y="200" font-size="12" fill="#64748B" font-weight="700" text-anchor="start" xml:space="preserve">프로세스끼리는 메모리가 따로</text>
+<text x="760" y="222" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="start" xml:space="preserve">→ 데이터를 주고받기 어렵고, 만드는 비용이 큼</text></svg><div class="space"></div><table class="cmp"><tr><th></th><th>프로세스</th><th>쓰레드</th></tr><tr><td>뜻</td><td>실행 중인 프로그램 하나</td><td>프로세스 안의 실행 흐름</td></tr><tr><td>메모리</td><td>프로세스마다 따로</td><td>같은 프로세스끼리 <b>공유</b></td></tr><tr><td>만드는 비용</td><td>큼</td><td>작음</td></tr><tr><td>예</td><td><code>python main.py</code> 를 2번 실행</td><td>한 프로그램에서 다운로드 3개를 동시에</td></tr></table><ul class="notes"><li>공유 메모리 → 데이터 전달이 쉬움 (장점) / 동시에 고치면 꼬임 (03 경쟁 상태)</li></ul></section><section class="card" id="map"><h2><span class="n">3</span>개념 지도</h2><p class="lead">8단계에서 배우는 도구를 네 가지 목적으로 묶었습니다.</p><svg viewBox="0 0 1100 300" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><rect x="440" y="120" width="220" height="60" rx="12" fill="#0F172A" stroke="#0F172A" stroke-width="1.3"/>
+<text x="550" y="156" font-size="15" fill="#fff" font-weight="800" text-anchor="middle" xml:space="preserve">파이썬 쓰레드</text>
+<rect x="20" y="23" width="290" height="116" rx="12" fill="#1E293B" opacity="0.05"/>
+<rect x="20" y="20" width="290" height="116" rx="12" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.4"/>
+<text x="36" y="48" font-size="14" fill="#2563EB" font-weight="800" text-anchor="start" xml:space="preserve">실행</text>
+<text x="294" y="48" font-size="11" fill="#64748B" font-weight="700" text-anchor="end" xml:space="preserve">01 · 02</text>
+<text x="36" y="76" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· Thread(target=…)</text>
+<text x="36" y="98" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· start() · join()</text>
+<text x="36" y="120" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· daemon=True</text>
+<line x1="310" y1="78" x2="440" y2="150" stroke="#2563EB" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="20" y="173" width="290" height="116" rx="12" fill="#1E293B" opacity="0.05"/>
+<rect x="20" y="170" width="290" height="116" rx="12" fill="#FEF3F2" stroke="#FECDCA" stroke-width="1.4"/>
+<text x="36" y="198" font-size="14" fill="#B42318" font-weight="800" text-anchor="start" xml:space="preserve">안전</text>
+<text x="294" y="198" font-size="11" fill="#64748B" font-weight="700" text-anchor="end" xml:space="preserve">03 · 06</text>
+<text x="36" y="226" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· 경쟁 상태</text>
+<text x="36" y="248" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· with lock:</text>
+<text x="36" y="270" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· queue.Queue</text>
+<line x1="310" y1="228" x2="440" y2="150" stroke="#B42318" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="790" y="23" width="290" height="116" rx="12" fill="#1E293B" opacity="0.05"/>
+<rect x="790" y="20" width="290" height="116" rx="12" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.4"/>
+<text x="806" y="48" font-size="14" fill="#7C3AED" font-weight="800" text-anchor="start" xml:space="preserve">성능</text>
+<text x="1064" y="48" font-size="11" fill="#64748B" font-weight="700" text-anchor="end" xml:space="preserve">04</text>
+<text x="806" y="76" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· GIL</text>
+<text x="806" y="98" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· I/O → 쓰레드 ✓</text>
+<text x="806" y="120" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· CPU → 프로세스</text>
+<line x1="790" y1="78" x2="660" y2="150" stroke="#7C3AED" stroke-width="1.6" stroke-dasharray="5 4"/>
+<rect x="790" y="173" width="290" height="116" rx="12" fill="#1E293B" opacity="0.05"/>
+<rect x="790" y="170" width="290" height="116" rx="12" fill="#ECFDF3" stroke="#ABEFC6" stroke-width="1.4"/>
+<text x="806" y="198" font-size="14" fill="#067647" font-weight="800" text-anchor="start" xml:space="preserve">실무</text>
+<text x="1064" y="198" font-size="11" fill="#64748B" font-weight="700" text-anchor="end" xml:space="preserve">05 · 07 · 08</text>
+<text x="806" y="226" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· ThreadPoolExecutor</text>
+<text x="806" y="248" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· Future · as_completed</text>
+<text x="806" y="270" font-size="12" fill="#0F172A" font-weight="400" text-anchor="start" xml:space="preserve">· FastAPI def = 쓰레드 풀</text>
+<line x1="790" y1="228" x2="660" y2="150" stroke="#067647" stroke-width="1.6" stroke-dasharray="5 4"/></svg></section><section class="card" id="summary"><h2><span class="n">4</span>핵심 정리</h2><table class="cmp"><tr><th>개념</th><th>핵심</th></tr><tr><td><code>Thread</code></td><td><code>target=함수</code>(괄호 X), <code>start()</code>로 시작, <code>join()</code>으로 대기</td></tr><tr><td>결과 받기</td><td>쓰레드마다 다른 칸에 기록, 또는 <code>ThreadPoolExecutor</code> 의 <code>Future.result()</code></td></tr><tr><td>데몬</td><td>메인이 끝나면 함께 종료되는 배경 작업용</td></tr><tr><td>경쟁 상태</td><td>확인 → 수정 사이에 다른 쓰레드가 끼어듦 → <code>with lock:</code></td></tr><tr><td>Lock 원칙</td><td>정확하지만 느림 → 공유 데이터를 고치는 부분만 <b>짧게</b></td></tr><tr><td>GIL</td><td>I/O 작업은 쓰레드로 빨라지고 CPU 작업은 그대로 → CPU 작업은 프로세스</td></tr><tr><td>ThreadPoolExecutor</td><td><code>max_workers</code> 만큼 재사용, <code>as_completed</code>(끝난 순서) / <code>map</code>(요청 순서)</td></tr><tr><td>Queue</td><td>쓰레드 간 안전한 전달, <code>task_done()</code> + <code>join()</code></td></tr><tr><td>FastAPI</td><td><code>def</code> 는 쓰레드 풀(40개), <code>async def</code> 는 이벤트 루프 → <code>async def</code> 안에서 동기 대기 금지</td></tr></table></section><section class="card" id="mistakes"><h2><span class="n">5</span>자주 하는 실수</h2><p class="lead">실습 중 가장 많이 나오는 실수입니다.</p><table class="cmp"><tr><th>실수</th><th>증상</th><th>해결</th></tr><tr><td><code>target=func()</code></td><td>쓰레드가 아니라 메인에서 순차 실행</td><td><code>target=func</code></td></tr><tr><td><code>args=("철수")</code></td><td>문자열이 한 글자씩 인자로 나뉘어 에러</td><td><code>args=("철수",)</code></td></tr><tr><td><code>join()</code> 누락</td><td>결과가 비어 있음 · 시간 측정이 0초</td><td>결과를 읽기 전에 <code>join()</code></td></tr><tr><td><code>run()</code> 직접 호출</td><td>새 쓰레드가 아니라 메인에서 실행</td><td><code>start()</code></td></tr><tr><td>공유 데이터에 Lock 없음</td><td>가끔만 틀림 (재현이 어려움)</td><td><code>with lock:</code></td></tr><tr><td><code>task_done()</code> 누락</td><td><code>queue.join()</code> 이 영원히 대기</td><td>꺼낸 만큼 <code>task_done()</code></td></tr><tr><td><code>async def</code> 안에서 <code>time.sleep</code> · 동기 DB</td><td>서버 전체가 멈춤</td><td><code>def</code> 로 선언하거나 <code>await</code> 가능한 코드</td></tr><tr><td>Windows 에서 프로세스 풀</td><td>무한 생성 · 에러</td><td><code>if __name__ == "__main__":</code></td></tr></table></section><section class="card" id="steps"><h2><span class="n">6</span>단계별 그림</h2><p class="lead">각 단계 파일의 TODO 와 함께 보세요.</p><div class="grid"><a class="c" href="01_thread_basic.html"><span class="b">01</span><b>쓰레드 기본</b><small>순차 3초 vs 쓰레드 1초 · start/join 흐름 · target=func() 실수</small></a><a class="c" href="02_args_result_daemon.html"><span class="b">02</span><b>인자 · 결과 · 클래스 · 데몬</b><small>args 튜플 · 결과 받기 · run() 오버라이드 · 데몬 종료</small></a><a class="c" href="03_race_condition_lock.html"><span class="b">03</span><b>경쟁 상태와 Lock</b><small>출금 시나리오 -400원 · Lock 동작 · counter += 1</small></a><a class="c" href="04_gil_cpu_vs_io.html"><span class="b">04</span><b>GIL — I/O vs CPU</b><small>GIL 토큰 · I/O 4배 · CPU 1.0배 · 프로세스</small></a><a class="c" href="05_threadpool_executor.html"><span class="b">05</span><b>ThreadPoolExecutor</b><small>풀 재사용 2.00초 · Future · as_completed vs map · 예외</small></a><a class="c" href="06_queue_producer_consumer.html"><span class="b">06</span><b>Queue — 생산자 · 소비자</b><small>put/get · 요리사 3명 0.9초 · task_done/join · 종료 신호</small></a><a class="c" href="07_fastapi_threadpool.html"><span class="b">07</span><b>FastAPI 와 쓰레드</b><small>쓰레드 풀 vs 이벤트 루프 · 1.54 / 5.52 / 1.53초</small></a><a class="c" href="08_practice_order_system.html"><span class="b">08</span><b>종합 — 한정 수량 주문</b><small>재고 -4 · Lock 범위에 따라 2.63초 vs 0.65초</small></a></div></section>
+<div class="pager"><span></span><a href="01_thread_basic.html">01 쓰레드 기본 →</a></div>
+<footer>Python 3.11 · FastAPI 0.162.5 기준 · 파일을 더블클릭하면 브라우저에서 열립니다 (인터넷 불필요)</footer>
+</div></body></html>

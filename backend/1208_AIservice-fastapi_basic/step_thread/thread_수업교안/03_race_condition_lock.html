@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경쟁 상태(Race Condition)와 Lock ★ — 동작 원리</title><style>
+:root{--blue:#2563EB;--blue-l:#EFF6FF;--blue-b:#BFDBFE;--pur:#7C3AED;--pur-l:#F5F3FF;--pur-b:#DDD6FE;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--panel:#F8FAFC;--red:#B42318}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink)}
+body{font-family:'D2Coding','JetBrains Mono','Cascadia Code',Consolas,'Malgun Gothic','Apple SD Gothic Neo',monospace;line-height:1.6}
+.bar{height:5px;background:linear-gradient(90deg,var(--blue),var(--pur))}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 48px}
+header .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{background:var(--pur);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+h1{font-size:26px;margin:0;letter-spacing:-.3px}
+.sub{color:var(--muted);margin:8px 0 14px;font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chip{border:1px solid var(--blue-b);background:var(--blue-l);color:var(--blue);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+.chip.p{border-color:var(--pur-b);background:var(--pur-l);color:var(--pur)}
+nav.toc{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+nav.toc a{color:var(--ink);text-decoration:none;font-size:13px;padding:4px 10px;border-radius:8px;background:#fff;border:1px solid var(--line)}
+nav.toc a:hover{border-color:var(--blue);color:var(--blue)}
+section.card{border:1px solid var(--line);border-radius:14px;padding:18px 18px 12px;margin:20px 0;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+section.card h2{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+section.card h2 .n{background:var(--blue);color:#fff;border-radius:8px;padding:0 8px;font-size:14px}
+.lead{color:#334155;margin:4px 0 12px;font-size:14px}
+svg{width:100%;height:auto;display:block;font-family:inherit}
+ul.notes{margin:10px 0 4px;padding-left:20px;font-size:13.5px;color:#334155}
+ul.notes li{margin:3px 0}
+code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.92em}
+.todo{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:6px}
+.todo div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;background:#fff}
+.todo b{color:var(--pur)}
+footer{margin-top:28px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+.pager{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}
+.pager a{color:var(--blue);text-decoration:none;font-weight:700}
+table.cmp{width:100%;border-collapse:collapse;font-size:13.5px}
+table.cmp th,table.cmp td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+table.cmp th{background:var(--panel)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+a.c{display:block;border:1px solid var(--line);border-radius:14px;padding:16px;text-decoration:none;color:var(--ink);background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.04)}
+a.c:hover{border-color:var(--blue)} a.c .b{background:var(--blue);color:#fff;border-radius:8px;padding:0 8px;margin-right:8px;font-weight:700}
+a.c small{display:block;color:var(--muted);margin-top:8px;font-size:12.5px}
+
+pre.code{background:#0F172A;color:#E2E8F0;border-radius:10px;padding:14px 16px;font-size:13px;line-height:1.6;overflow:auto;margin:12px 0 6px;font-family:inherit}
+pre.code .c{color:#94A3B8} pre.code .k{color:#C4B5FD} pre.code .s{color:#86EFAC}
+div.def{border-left:4px solid var(--pur);background:var(--pur-l);padding:10px 14px;border-radius:8px;margin:6px 0 14px;font-size:14px;color:#1E1B4B}
+div.def b{color:var(--pur)}
+.space{height:12px}
+</style></head>
+<body><div class="bar"></div><div class="wrap">
+<header><div class="top"><span class="badge">쓰레드 · 03</span><h1>경쟁 상태(Race Condition)와 Lock ★</h1></div>
+<p class="sub">같은 데이터를 동시에 고칠 때 생기는 문제와 Lock 으로 막는 방법</p><div class="chips"><span class="chip">03_race_condition_lock.py</span><span class="chip p">★ 가장 중요</span><span class="chip">with lock:</span></div></header>
+<nav class="toc"><a href="#race">1. Lock 없음 — 잔액 100원에서 5명이 출금 (실측)</a><a href="#lock">2. Lock 사용 — 확인부터 수정까지를 한 덩어리로 (실측)</a><a href="#counter">3. counter += 1 은 안전할까?</a></nav>
+<section class="card" id="race"><h2><span class="n">1</span>Lock 없음 — 잔액 100원에서 5명이 출금 (실측)</h2><p class="lead"><code>03</code> [1] 결과: 성공 5명, 잔액 <b>-400원</b> (있을 수 없는 결과)</p><div class="def"><b>경쟁 상태(Race Condition)</b> — 여러 쓰레드가 같은 데이터를 <b>확인 → 수정</b>할 때, 그 사이에 다른 쓰레드가 끼어들어 결과가 꼬이는 현상. 가끔만 틀려서 재현이 어렵습니다.</div><div class="space"></div><svg viewBox="0 0 1100 330" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><rect x="190" y="10" width="220" height="50" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="300" y="32" font-size="13" fill="#0F172A" font-weight="800" text-anchor="middle" xml:space="preserve">① 확인</text>
+<text x="300" y="50" font-size="11" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">if balance &gt;= 100</text>
+<rect x="450" y="10" width="220" height="50" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="560" y="32" font-size="13" fill="#0F172A" font-weight="800" text-anchor="middle" xml:space="preserve">② 처리 시간</text>
+<text x="560" y="50" font-size="11" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">time.sleep(0.01)</text>
+<rect x="710" y="10" width="220" height="50" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<text x="820" y="32" font-size="13" fill="#0F172A" font-weight="800" text-anchor="middle" xml:space="preserve">③ 수정</text>
+<text x="820" y="50" font-size="11" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">balance -= 100</text>
+<text x="140" y="98" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 1</text>
+<rect x="200" y="78" width="200" height="30" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="300" y="98" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="middle" xml:space="preserve">100원 있음 ✓</text>
+<rect x="460" y="78" width="200" height="30" rx="6" fill="#fff" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="560" y="98" font-size="11" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">다른 고객이 끼어듦</text>
+<rect x="720" y="78" width="200" height="30" rx="6" fill="#FEF3F2" stroke="#FECDCA" stroke-width="1"/>
+<text x="820" y="98" font-size="11.5" fill="#B42318" font-weight="800" text-anchor="middle" xml:space="preserve">잔액 → 0원</text>
+<text x="140" y="142" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 2</text>
+<rect x="200" y="122" width="200" height="30" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="300" y="142" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="middle" xml:space="preserve">100원 있음 ✓</text>
+<rect x="460" y="122" width="200" height="30" rx="6" fill="#fff" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="560" y="142" font-size="11" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">다른 고객이 끼어듦</text>
+<rect x="720" y="122" width="200" height="30" rx="6" fill="#FEF3F2" stroke="#FECDCA" stroke-width="1"/>
+<text x="820" y="142" font-size="11.5" fill="#B42318" font-weight="800" text-anchor="middle" xml:space="preserve">잔액 → -100원</text>
+<text x="140" y="186" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 3</text>
+<rect x="200" y="166" width="200" height="30" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="300" y="186" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="middle" xml:space="preserve">100원 있음 ✓</text>
+<rect x="460" y="166" width="200" height="30" rx="6" fill="#fff" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="560" y="186" font-size="11" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">다른 고객이 끼어듦</text>
+<rect x="720" y="166" width="200" height="30" rx="6" fill="#FEF3F2" stroke="#FECDCA" stroke-width="1"/>
+<text x="820" y="186" font-size="11.5" fill="#B42318" font-weight="800" text-anchor="middle" xml:space="preserve">잔액 → -200원</text>
+<text x="140" y="230" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 4</text>
+<rect x="200" y="210" width="200" height="30" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="300" y="230" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="middle" xml:space="preserve">100원 있음 ✓</text>
+<rect x="460" y="210" width="200" height="30" rx="6" fill="#fff" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="560" y="230" font-size="11" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">다른 고객이 끼어듦</text>
+<rect x="720" y="210" width="200" height="30" rx="6" fill="#FEF3F2" stroke="#FECDCA" stroke-width="1"/>
+<text x="820" y="230" font-size="11.5" fill="#B42318" font-weight="800" text-anchor="middle" xml:space="preserve">잔액 → -300원</text>
+<text x="140" y="274" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 5</text>
+<rect x="200" y="254" width="200" height="30" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+<text x="300" y="274" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="middle" xml:space="preserve">100원 있음 ✓</text>
+<rect x="460" y="254" width="200" height="30" rx="6" fill="#fff" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="560" y="274" font-size="11" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">다른 고객이 끼어듦</text>
+<rect x="720" y="254" width="200" height="30" rx="6" fill="#FEF3F2" stroke="#FECDCA" stroke-width="1"/>
+<text x="820" y="274" font-size="11.5" fill="#B42318" font-weight="800" text-anchor="middle" xml:space="preserve">잔액 → -400원</text>
+<rect x="950" y="120" width="140" height="110" rx="12" fill="#FEF3F2" stroke="#B42318" stroke-width="1.6"/>
+<text x="1020" y="160" font-size="14" fill="#B42318" font-weight="800" text-anchor="middle" xml:space="preserve">성공 5명</text>
+<text x="1020" y="196" font-size="18" fill="#B42318" font-weight="800" text-anchor="middle" xml:space="preserve">-400원</text>
+<rect x="10" y="300" width="1080" height="26" rx="0" fill="#fff" stroke="#fff" stroke-width="0"/>
+<text x="20" y="318" font-size="12" fill="#0F172A" font-weight="700" text-anchor="start" xml:space="preserve">5명 모두 ① 에서 '100원 있음' 을 본 뒤 ③ 으로 넘어가므로, 확인 결과가 이미 틀린 상태에서 출금이 일어남</text></svg><div class="space"></div><pre class="code">def withdraw_unsafe(self, amount):
+    if self.balance &gt;= amount:        <span class="c"># ① 확인 — 5명 모두 "100원 있음"을 봄</span>
+        time.sleep(0.01)              <span class="c"># ② 처리 시간 — 이 사이에 다른 쓰레드 실행</span>
+        self.balance -= amount        <span class="c"># ③ 수정 — 5명 모두 출금</span>
+        return True
+    return False</pre></section><section class="card" id="lock"><h2><span class="n">2</span>Lock 사용 — 확인부터 수정까지를 한 덩어리로 (실측)</h2><p class="lead"><code>03</code> [2] 결과: 성공 1명, 잔액 0원</p><svg viewBox="0 0 1100 300" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><text x="140" y="40" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 1</text>
+<rect x="150.0" y="22" width="76.0" height="26" rx="5" fill="#ECFDF3" stroke="#067647" stroke-width="1.2"/>
+<text x="188.0" y="38.78" font-size="10.5" fill="#067647" font-weight="700" text-anchor="middle" xml:space="preserve">출금 → 0원</text>
+<text x="140" y="84" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 2</text>
+<rect x="150" y="66" width="76.0" height="26" rx="5" fill="#fff" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="188.0" y="82.78" font-size="10.5" fill="#64748B" font-weight="700" text-anchor="middle" xml:space="preserve">lock 대기</text>
+<rect x="226.0" y="66" width="76.0" height="26" rx="5" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/>
+<text x="264.0" y="82.78" font-size="10.5" fill="#475569" font-weight="700" text-anchor="middle" xml:space="preserve">잔액 0 → 실패</text>
+<text x="140" y="128" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 3</text>
+<rect x="150" y="110" width="152.0" height="26" rx="5" fill="#fff" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="226.0" y="126.78" font-size="10.5" fill="#64748B" font-weight="700" text-anchor="middle" xml:space="preserve">lock 대기</text>
+<rect x="302.0" y="110" width="76.00000000000003" height="26" rx="5" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/>
+<text x="340.0" y="126.78" font-size="10.5" fill="#475569" font-weight="700" text-anchor="middle" xml:space="preserve">잔액 0 → 실패</text>
+<text x="140" y="172" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 4</text>
+<rect x="150" y="154" width="228.00000000000003" height="26" rx="5" fill="#fff" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="264.0" y="170.78" font-size="10.5" fill="#64748B" font-weight="700" text-anchor="middle" xml:space="preserve">lock 대기</text>
+<rect x="378.0" y="154" width="75.99999999999999" height="26" rx="5" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/>
+<text x="416.0" y="170.78" font-size="10.5" fill="#475569" font-weight="700" text-anchor="middle" xml:space="preserve">잔액 0 → 실패</text>
+<text x="140" y="216" font-size="12.5" fill="#2563EB" font-weight="800" text-anchor="end" xml:space="preserve">고객 5</text>
+<rect x="150" y="198" width="304.0" height="26" rx="5" fill="#fff" stroke="#CBD5E1" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="302.0" y="214.78" font-size="10.5" fill="#64748B" font-weight="700" text-anchor="middle" xml:space="preserve">lock 대기</text>
+<rect x="454.0" y="198" width="75.99999999999999" height="26" rx="5" fill="#F8FAFC" stroke="#475569" stroke-width="1.2"/>
+<text x="492.0" y="214.78" font-size="10.5" fill="#475569" font-weight="700" text-anchor="middle" xml:space="preserve">잔액 0 → 실패</text>
+<rect x="570" y="40" width="270" height="150" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+<text x="705" y="78" font-size="14" fill="#7C3AED" font-weight="800" text-anchor="middle" xml:space="preserve">with self.lock:</text>
+<text x="705" y="106" font-size="12" fill="#0F172A" font-weight="700" text-anchor="middle" xml:space="preserve">한 번에 한 쓰레드만 입장</text>
+<text x="705" y="130" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">들어갈 때 acquire</text>
+<text x="705" y="150" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">나올 때 release (에러가 나도)</text>
+<rect x="870" y="70" width="220" height="100" rx="12" fill="#ECFDF3" stroke="#067647" stroke-width="1.6"/>
+<text x="980" y="108" font-size="14" fill="#067647" font-weight="800" text-anchor="middle" xml:space="preserve">성공 1명</text>
+<text x="980" y="142" font-size="18" fill="#067647" font-weight="800" text-anchor="middle" xml:space="preserve">잔액 0원 ✓</text>
+<text x="150" y="260" font-size="11" fill="#64748B" font-weight="400" text-anchor="start" xml:space="preserve">(시간 비율은 그림을 위해 늘려서 표현)</text></svg><div class="space"></div><pre class="code">def withdraw_safe(self, amount):
+    with self.lock:                   <span class="c"># 한 번에 한 쓰레드만 들어올 수 있음</span>
+        if self.balance &gt;= amount:
+            time.sleep(0.01)
+            self.balance -= amount
+            return True
+        return False</pre><ul class="notes"><li>Lock 은 정확하지만 쓰레드를 줄 세우므로 느려짐 → 공유 데이터를 고치는 부분만 <b>짧게</b> (08 종합 과제에서 실측)</li></ul></section><section class="card" id="counter"><h2><span class="n">3</span>counter += 1 은 안전할까?</h2><p class="lead"><code>03</code> [3]: Lock 으로 보호해 counter = 4,000,000</p><svg viewBox="0 0 1100 200" role="img" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ah-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="ah-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="ah-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker><marker id="ah-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="ah-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="ah-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B54708"/></marker></defs><rect x="40" y="30" width="210" height="70" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.3"/>
+<text x="145" y="60" font-size="15" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">LOAD</text>
+<text x="145" y="84" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">counter 값 읽기</text>
+<path d="M254,65 L286,65" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="290" y="30" width="210" height="70" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.3"/>
+<text x="395" y="60" font-size="15" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">ADD</text>
+<text x="395" y="84" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">+1 계산</text>
+<path d="M504,65 L536,65" fill="none" stroke="#2563EB" stroke-width="1.7" marker-end="url(#ah-blue)" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="540" y="30" width="210" height="70" rx="10" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.3"/>
+<text x="645" y="60" font-size="15" fill="#2563EB" font-weight="800" text-anchor="middle" xml:space="preserve">STORE</text>
+<text x="645" y="84" font-size="11.5" fill="#64748B" font-weight="400" text-anchor="middle" xml:space="preserve">결과 저장</text>
+<text x="40" y="140" font-size="12.5" fill="#0F172A" font-weight="700" text-anchor="start" xml:space="preserve">counter += 1 은 내부적으로 3단계 → 단계 사이에 쓰레드가 바뀌면 값을 잃을 수 있음</text>
+<text x="40" y="166" font-size="12" fill="#64748B" font-weight="400" text-anchor="start" xml:space="preserve">Python 3.10+ 에서 4 쓰레드 × 100만 번 = 매번 4,000,000 이었지만, 우연이지 보장된 동작이 아님 → Lock 으로 보호</text>
+<rect x="810" y="30" width="280" height="70" rx="10" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.3"/>
+<text x="950" y="60" font-size="13.5" fill="#7C3AED" font-weight="800" text-anchor="middle" xml:space="preserve">with counter_lock:</text>
+<text x="950" y="84" font-size="12" fill="#0F172A" font-weight="400" text-anchor="middle" xml:space="preserve">counter += 1</text></svg></section><section class="card" id="todo"><h2><span class="n">✓</span>main.py TODO와 그림 연결</h2><p class="lead">그림의 각 부분이 학생용 main.py의 어느 TODO인지 표시했습니다.</p><div class="todo"><div><b>TODO 1</b> withdraw_unsafe → 그림 1</div><div><b>TODO 2</b> withdraw_safe (with self.lock) → 그림 2</div><div><b>TODO 3</b> counter += 1 (counter_lock) → 그림 3</div></div></section>
+<div class="pager"><a href="02_args_result_daemon.html">← 02 인자 · 결과 · 클래스 · 데몬</a><a href="index.html">목차</a><a href="04_gil_cpu_vs_io.html">04 GIL — I/O vs CPU →</a></div>
+<footer>step_thread/03_race_condition_lock.py</footer>
+</div></body></html>
