@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!--
+==============================================================
+ STEP 5-6. 세로로 칸 합치기 rowspan
+-->
+<html lang="ko">
+  <head>
+    <!-- 한글이 깨지지 않도록 UTF-8 (HTML 1-1 복습) -->
+    <meta charset="UTF-8" />
+    <title>표 만들기 6</title>
+  </head>
+  <body>
+    <table>
+      <caption>코딩 교실 시간표 - rowspan</caption>
+      <thead>
+        <tr>
+          <th scope="col">교시</th>
+          <th scope="col">월</th>
+          <th scope="col">화</th>
+          <th scope="col">수</th>
+          <th scope="col">목</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">1교시</th>
+          <td rowspan="2">HTML 실습</td>
+          <td>CSS</td>
+          <td>HTML</td>
+          <td>CSS</td>
+        </tr>
+        <tr>
+          <th scope="row">2교시</th>
+          <td>HTML</td>
+          <!-- 과제 1: 월요일 칸은 위 rowspan 이 차지합니다. td 를 더 쓰면 열 정렬이 어긋납니다. -->
+          <td rowspan="2">프로젝트</td>
+          <td>CSS</td>
+        </tr>
+        <tr>
+          <th scope="row">3교시</th>
+          <td>HTML</td>
+          <td>CSS</td>
+          <!-- 수요일 칸은 위 rowspan 이 차지합니다. -->
+          <td>HTML</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table>
+      <caption>코딩 교실 시간표 - colspan 도전</caption>
+      <thead>
+        <tr>
+          <th scope="col">교시</th>
+          <th scope="col">월</th>
+          <th scope="col">화</th>
+          <th scope="col">수</th>
+          <th scope="col">목</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">1교시</th>
+          <td>HTML</td>
+          <td>CSS</td>
+          <td>HTML</td>
+          <td>CSS</td>
+        </tr>
+        <tr>
+          <th scope="row">2교시</th>
+          <td>CSS</td>
+          <td>HTML</td>
+          <td>프로젝트 준비</td>
+          <td>CSS</td>
+        </tr>
+        <tr>
+          <th scope="row">3교시</th>
+          <td>HTML</td>
+          <td colspan="2">프로젝트</td>
+          <td>CSS</td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+<!--
+==============================================================
+ ✏️ 스스로 해보기
+   [과제 1] 2교시 행에 월요일 칸(td)을 하나 더 쓰면 어떻게 되나요?
+   [과제 2] 수요일 2교시 + 3교시를 rowspan 으로 합쳐 '프로젝트' 하나로 만들어 보세요.
+   [과제 3] (도전) 화요일과 수요일 3교시를 colspan 으로 합쳐 보세요.
+==============================================================
+-->
+</html>
