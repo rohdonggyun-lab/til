@@ -15,3 +15,12 @@
 
 /* p 문단도 가운데 정렬 */
 /* ✏️ 코드 3줄 */
+
+h1 {
+   font-size: 100px;
+   text-align: center;
+}
+
+p{
+   text-align: center;
+}
