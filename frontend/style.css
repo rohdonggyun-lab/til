@@ -1,0 +1,240 @@
+/* 1. 초기화 */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: '맑은 고딕', 'Malgun Gothic', sans-serif;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+li {
+    list-style: none;
+}
+
+/* 2. 페이지 구성 */
+body {
+    width: 960px;
+    margin: 0 auto;
+    background-color: antiquewhite;
+}
+
+#page-wrapper {
+    margin: 40px 0;
+    padding: 10px 20px;
+    border-radius: 20px;
+    background-color: white;
+    box-shadow: 0 20px 60px rgba(139, 40, 40, 0.08);
+}
+
+/* 3. 헤더 */
+#main-header {
+    padding: 40px 30px;
+}
+
+.master-title {
+    color: black;
+    font-size: 30px;
+}
+
+.master-description {
+    color: #777;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+/* 4. 내비게이션 */
+#main-navigation {
+    display: flex;
+    min-height: 46px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    border-top: 1px solid #c8c8c8;
+    border-bottom: 1px solid #c8c8c8;
+}
+
+.pull-left {
+    flex: 1;
+}
+
+.pull-right {
+    margin-left: auto;
+}
+
+.outer-menu {
+    display: flex;
+}
+
+.outer-menu-item {
+    position: relative;
+}
+
+.menu-title {
+    display: block;
+    padding: 8px 20px;
+    cursor: pointer;
+}
+
+.outer-menu-item:hover,
+.outer-menu-item:focus-within {
+    background-color: #333;
+    color: white;
+}
+
+.inner-menu {
+    position: absolute;
+    z-index: 10;
+    top: 100%;
+    left: 0;
+    display: none;
+    min-width: 160px;
+    border: 1px solid #c8c8c8;
+    background-color: white;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+}
+
+.outer-menu-item:hover .inner-menu,
+.outer-menu-item:focus-within .inner-menu {
+    display: block;
+}
+
+.inner-menu-item a {
+    display: block;
+    padding: 8px 12px;
+    color: #333;
+}
+
+.inner-menu-item a:hover,
+.inner-menu-item a:focus {
+    background-color: #eee;
+}
+
+.search-bar form {
+    display: flex;
+}
+
+.input-search,
+.input-search-submit {
+    padding: 6px 8px;
+    border: 1px solid #c8c8c8;
+}
+
+.input-search {
+    min-width: 0;
+}
+
+.input-search-submit {
+    cursor: pointer;
+    background-color: #f5f5f5;
+}
+
+/* 5. 본문과 사이드바 */
+#content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 220px;
+    align-items: start;
+    gap: 20px;
+}
+
+#main-section article {
+    margin-bottom: 20px;
+    padding: 20px;
+    border: 1px solid #ddd;
+}
+
+.article-header {
+    margin-bottom: 16px;
+}
+
+.article-title {
+    margin-bottom: 6px;
+    font-size: 22px;
+}
+
+.article-date {
+    color: #777;
+    font-size: 13px;
+}
+
+.article-body {
+    line-height: 1.6;
+}
+
+.article-body img {
+    max-width: 100%;
+    height: auto;
+}
+
+.aside-list {
+    margin-bottom: 20px;
+    border: 1px solid #ddd;
+}
+
+.aside-list h3 {
+    padding: 10px;
+    background-color: #f5f5f5;
+}
+
+.aside-list ul {
+    padding: 8px 12px;
+}
+
+.aside-list a:hover,
+.aside-list a:focus {
+    text-decoration: underline;
+}
+
+/* 6. 푸터 */
+#main-footer {
+    margin-top: 20px;
+    padding: 16px;
+    border-top: 1px solid #c8c8c8;
+    color: #555;
+    text-align: center;
+}
+
+@media (max-width: 700px) {
+    body {
+        width: 100%;
+    }
+
+    #page-wrapper {
+        margin: 0;
+        border-radius: 0;
+    }
+
+    #main-navigation {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 0;
+    }
+
+    .menu-title {
+        padding: 8px 10px;
+    }
+
+    #content {
+        grid-template-columns: 1fr;
+    }
+}
+
+.search-bar {
+    padding: 7px;
+}
+
+.input-search {
+    display: block;
+    float: left;
+    background-color: #c8c8c8c8;
+    border: #cccccc;
+    border-radius: 15px;
+}
+
+.input-search:focus {
+    border-color: rgba(0, 0, 0, 0.12);
+}
+

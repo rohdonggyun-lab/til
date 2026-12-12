@@ -1,0 +1,21 @@
+html, body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    /* flex-direction: column; */
+    justify-content: center;
+    position: static;
+}
+
+div {
+    width: 200px;
+    height: 200px;
+    background-color: tomato;
+    position: fixed;
+}
+
+#second {
+    background-color: seagreen;
+}
