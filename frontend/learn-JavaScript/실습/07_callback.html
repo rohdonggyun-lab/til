@@ -20,24 +20,56 @@
     <script>
         // TODO 1 : 함수 repeat(n, callback) — n 번 반복하며 callback(i) 호출
         //          (원본 function_callback.html 의 callTenTimes 를 n 번으로 일반화)
-
+        function repeat (n, callback) {
+            for (let i =1; i <= n; i++) {
+                callback(i);
+            }
+        }
         // TODO 2 : 이름 있는 함수 sayHello(i) — '(i + 1)번째 안녕' 출력
         //          → repeat(3, sayHello)
         //          ⚠ repeat(3, sayHello()) 처럼 괄호를 붙이면 안 된다 — 이유는?
+        function sayHello(i){
+            console.log((i) + '번째 안녕');
+        }
 
+        repeat(3, sayHello);
         // TODO 3 : 익명 함수를 바로 넘기기
         //          prices = [59000, 29000, 219000]
         //          repeat(prices.length, function (i) { '상품 i 가격 :', prices[i] 출력 })
+        let prices = [59000, 29000, 219000];
+        repeat(prices.length, (i) => {
+        console.log('상품' + i + '가격 :', prices[i-1]) })
 
         // TODO 4 : forEach — prices.forEach(function (price, index) { 'forEach', index, price 출력 })
+        console.log(typeof(prices))
+        prices.forEach((price, index) => {
+            console.log('test', index+1, price);
+        })
 
         // TODO 5 : filter — 50000 이상인 가격만 모은 배열 expensive 를 만들어 출력
         //          콜백은 true / false 를 return
+        let expensive = prices.filter(
+            (price)=>{return price >=50000}
+        )
+        console.log('50,000원 이상', expensive)
+        repeat(expensive.length, (i) => {
+            console.log('50,000원 이상' + i + '가격' + expensive[i-1])
+        })
 
         // TODO 6 : map — 가격 × 1.1 을 반올림(Math.round)한 새 배열 withTax 를 만들어 출력
+        let withTax = prices.map((price) => {
+            return Math.round(price * 1.1)
+        })
+        console.log('부가세 포함 가격', withTax)
+        repeat(withTax.length, (i) => {
+            console.log('부가세 포함 가격' + i + '번' + withTax[i-1])
+        })
 
         // TODO 7 : setTimeout(function () { '1초 뒤 실행' 출력 }, 1000)
         //          그 아래 줄에 'setTimeout 다음 줄이 먼저 실행된다' 출력 → 출력 순서 확인
+        setTimeout( () => {
+            console.log('1초 뒤 실행')
+        }, 1000)
 
         // 🤔 생각해 보기
         //   1) 콜백 함수를 쓰면 repeat 함수를 고치지 않고도 할 일을 바꿀 수 있다. 어떤 장점이 있을까?
