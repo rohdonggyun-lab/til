@@ -30,6 +30,9 @@
     <script>
         // TODO 1 : 함수 calc(a, b, operation) — operation(a, b) 를 return
         // ✏️ 여기에 작성
+        function calc(a, b, operation) {
+            return operation(a, b)
+        }
 
         // TODO 2 : 콜백 함수 4개
         //          add  — 함수 선언문   function add(a, b) { ... }
@@ -37,19 +40,67 @@
         //          mul  — 화살표 함수   const mul = (a, b) => a * b;
         //          div  — b 가 0 이면 '0으로 나눌 수 없음', 아니면 a / b 를 return
         // ✏️ 여기에 작성
+        const add = (a, b) => {
+            return a + b
+        }
+        const sub = (a, b) => {
+            return a - b
+        }
+        const mul = (a, b) => {
+            return a * b
+        }
+        const div = (a, b) => {
+            return a / b
+        }
 
         // TODO 3 : 객체 ops 에 기호와 콜백을 짝지어 저장   { '+': add, '-': sub, '*': mul, '/': div }
         // ✏️ 여기에 작성
+        const ops = {
+            '+': add,
+            '-': sub,
+            '*': mul,
+            '/': div
+        }
 
         // TODO 4 : 함수 printCalc(a, symbol, b)
         //          · const result = calc(a, b, ops[symbol]);
         //          · result 가 숫자이고 정수가 아니면 Math.round(result * 100) / 100
         //          · console.log(a + ' ' + symbol + ' ' + b + ' = ' + 결과)
         //          그다음 printCalc(10, '+', 3) / '-' / '*' / '/' 그리고 printCalc(10, '/', 0) 호출
-        // ✏️ 여기에 작성
+        calc(10, 3, ops['+'])
+        result = calc(10, 3, ops['+'])
+        if (typeof result === 'number' && !Number.isInteger(result)) {
+            result = Math.round(result * 100) / 100
+        }
+        console.log('10 + 3 = ' + result)
+        result = calc(10, 3, ops['-'])
+        if (typeof result === 'number' && !Number.isInteger(result)) {
+            result = Math.round(result * 100) / 100
+        }
+        console.log('10 - 3 = ' + result)
+        result = calc(10, 3, ops['*'])
+        if (typeof result === 'number' && !Number.isInteger(result)) {
+            result = Math.round(result * 100) / 100
+        }
+        console.log('10 * 3 = ' + result)
+        result = calc(10, 3, ops['/'])
+        if (typeof result === 'number' && !Number.isInteger(result)) {
+            result = Math.round(result * 100) / 100
+        }
+        console.log('10 / 3 = ' + result)
+        result = calc(10, 0, ops['/'])
+        if (typeof result === 'number' && !Number.isInteger(result)) {
+            result = Math.round(result * 100) / 100
+        }
+        console.log('10 / 0 = ' + result)
 
         // TODO 5 : 거듭제곱 — calc(2, 10, (a, b) => a ** b) 의 결과로 '2 ** 10 = 1024' 출력
         // ✏️ 여기에 작성
+        result = calc(2, 10, (a, b) => a ** b)
+        if (typeof result === 'number' && !Number.isInteger(result)) {
+            result = Math.round(result * 100) / 100
+        }
+        console.log('2 ** 10 = ' + result)
 
         // 🤔 생각해 보기
         //   1) 나머지 연산('%')을 추가하려면 어느 곳을 고치면 될까? calc 는 고쳐야 할까?
