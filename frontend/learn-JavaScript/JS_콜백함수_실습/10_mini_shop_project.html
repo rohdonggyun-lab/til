@@ -80,21 +80,38 @@
 
         // TODO 1 : function debounce(fn, delay)
         //          let timer;  return function (...args) { clearTimeout(timer); timer = setTimeout(() => fn(...args), delay); };
-        // ✏️ 여기에 작성
+        const debounce = (fn, delay) => {
+            let timer 
+
+            return function(...args){
+                clearTimeout(timer);
+                timer = setTimeout(()=>fun(...args), delay);
+            }
+        }
 
         // TODO 2 : const SORTERS = {
         //              'price-asc':  (a, b) => …,
         //              'price-desc': (a, b) => …,
         //              'rating':     (a, b) => …      (평점 같으면 가격 낮은 순)
         //          };
-        // ✏️ 여기에 작성
+        const SORTERS = {
+                      'price-asc':  (a, b) => a.price - b.price,
+                      'price-desc': (a, b) => b.price - a.price,
+                      'rating':     (a, b) => b.rating - a.rating || a.rating - b.rating,      
+                  };
 
         // TODO 3 : function getVisibleProducts()
         //          const keyword = $('search').value.trim().toLowerCase();
         //          const category = $('category').value;   const sorter = SORTERS[$('sort').value];
         //          let list = products.filter(검색어 포함).filter(category 가 'all' 이거나 같음);
         //          sorter 가 있으면 list = [...list].sort(sorter);   return list;
-        // ✏️ 여기에 작성
+        function getVisibleProducts(){
+                  const keyword = $('search').value.trim().toLowerCase();
+                  const category = $('category').value;   
+                  const sorter = SORTERS[$('sort').value];
+                  let list = products.filter(p => p.name.toLocaleLowerCase().includes(keyword)).filter(p => category === 'all' || p.category === category);
+                  if (sorter) list = [...list].sort(sorter);   return list;
+                }
 
         // TODO 4 : function render()
         //          const list = getVisibleProducts();
@@ -102,20 +119,48 @@
         //          0개면 '<li class="empty">조건에 맞는 상품이 없습니다</li>'
         //          평균 가격 = reduce 합계 / 개수 → #summary 에 '검색 결과 n개 · 평균 가격 x원' (0개면 '검색 결과 0개')
         //          console.log('render 실행')
-        // ✏️ 여기에 작성
+        function render() {
+                    const list = getVisibleProducts();
+                    console.log('render 실행');
+
+                    if (list.length === 0) {
+                        $('list').innerHTML = '<li class="empty">조건에 맞는 상품이 없습니다</li>';
+                        $('summary').textContent = '검색 결과 0개';
+                        return;
+                    }
+                    // 💡 map 으로 데이터 → HTML 문자열 배열, join('') 으로 하나의 문자열. (데이터는 개발자가 정한 값이므로 템플릿 사용)
+                    $('list').innerHTML = list.map(p => `
+                        <li>
+                            <div class="name">${p.name}</div>
+                            <div class="meta">${p.category} · ★${p.rating} · ${won(p.price)}</div>
+                            <button class="add-btn" data-id="${p.id}">담기</button>
+                        </li>`).join('');
+
+                    const avg = list.reduce((sum, p) => sum + p.price, 0) / list.length;
+                    $('summary').textContent = '검색 결과 ' + list.length + '개 · 평균 가격 ' + won(avg);
+                }
 
         // TODO 5 : 이벤트 연결
         //          $('search').addEventListener('input', debounce(render, 300));
         //          $('category') · $('sort') 는 'change' 이벤트에 render 를 바로 연결
-        // ✏️ 여기에 작성
+        $('search').addEventListener('input', debounce(render, 300))
+        $('category').addEventListener('change', render(render))
+        $('sort').addEventListener('change', render(render))
 
         // TODO 6 : 장바구니 — $('list') 에 click 이벤트 위임
         //          e.target.classList.contains('add-btn') 이면 Number(e.target.dataset.id) 로 products.find → cart.push
         //          $('cart').textContent = '장바구니 ' + cart.length + '개 · 합계 ' + won(cart 합계 reduce);
-        // ✏️ 여기에 작성
+          $('list').addEventListener('click', e => {
+            if (!e.target.classList.contains('add-btn')) return;
+            const id = Number(e.target.dataset.id);                   // data-id="3" → dataset.id 는 문자열 '3'
+            const product = products.find(p => p.id === id);          // === 비교이므로 숫자로 변환 필요
+            cart.push(product);
+            const total = cart.reduce((sum, p) => sum + p.price, 0);
+            $('cart').textContent = '장바구니 ' + cart.length + '개 · 합계 ' + won(total);
+        });
 
         // TODO 7 : 처음 화면 그리기 — render();
-        // ✏️ 여기에 작성
+        render()
 
         // 🤔 생각해 보기
         //   1) debounce 없이 input 이벤트에 render 를 바로 연결하면 '기계식 키보드' 를 입력하는 동안 render 가 몇 번 실행될까?

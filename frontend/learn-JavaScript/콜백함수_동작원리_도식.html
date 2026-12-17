@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>콜백 함수 실습 02~10 · 동작 원리 도식</title>
+<style>
+:root{--blue:#2563EB;--blue-l:#EFF6FF;--blue-b:#BFDBFE;--pur:#7C3AED;--pur-l:#F5F3FF;--pur-b:#DDD6FE;--green:#067647;--green-l:#ECFDF3;
+--red:#B42318;--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--panel:#F8FAFC}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif;line-height:1.6}
+.bar{height:5px;background:linear-gradient(90deg,var(--blue),var(--pur))}
+.wrap{max-width:1040px;margin:0 auto;padding:22px 24px 60px}
+h1{font-size:26px;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0 4px;font-size:13px;color:var(--muted)}
+.legend span::before{content:'';display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+nav{position:sticky;top:0;z-index:5;background:#fff;display:flex;gap:6px;overflow-x:auto;padding:12px 0 10px;border-bottom:1px solid var(--line);margin-top:14px}
+nav a{font-size:13px;font-weight:700;white-space:nowrap;text-decoration:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:6px 11px}
+nav a:hover{border-color:var(--blue);color:var(--blue)}
+section{padding-top:26px;scroll-margin-top:60px}
+h2{font-size:20px;margin:0 0 2px;display:flex;align-items:center;gap:10px}
+h2 .no{background:linear-gradient(90deg,var(--blue),var(--pur));color:#fff;border-radius:8px;padding:1px 10px;font-size:15px}
+.lead{color:var(--pur);font-weight:700;margin:2px 0 12px}
+.fig{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+.fig svg{width:100%;height:auto;display:block}
+.cols{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+pre.code{margin:0;background:#0F172A;color:#E2E8F0;border-radius:12px;padding:14px 16px;font:13px/1.6 Consolas,'D2Coding',monospace;overflow-x:auto;white-space:pre}
+.points{border:1px solid var(--pur-b);background:var(--pur-l);border-radius:12px;padding:12px 16px 12px 14px}
+.points b{color:var(--pur);font-size:13px}
+.points ul{margin:6px 0 0;padding-left:20px;font-size:14px}
+.points li{margin:4px 0}
+.overview{margin-top:18px}
+.demo{border:1px solid var(--blue-b);background:var(--blue-l);border-radius:14px;padding:14px 16px;margin-top:12px}
+.demo-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.demo-head b{color:var(--blue)}
+.btns{display:flex;gap:6px}
+.demo button{font:inherit;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--blue-b);background:#fff;color:var(--blue);border-radius:9px;padding:5px 12px}
+.demo button:hover{background:var(--blue);color:#fff}
+.demo-note{margin:8px 0 0;font-size:13.5px;color:#334155;font-weight:600}
+.orders{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ord{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;line-height:1.35;min-width:118px;transition:.2s}
+.ord small{color:var(--muted)}
+.ord.done{opacity:.45}
+.ord.now{border-color:var(--pur);box-shadow:0 0 0 3px var(--pur-b);opacity:1}
+.rtable{width:100%;border-collapse:collapse;background:#fff;border-radius:10px;overflow:hidden;font-size:13px}
+.rtable th,.rtable td{border:1px solid var(--line);padding:6px 9px;text-align:left}
+.rtable th{background:var(--pur-l);color:var(--pur)}
+.rtable td.acc{font-weight:800;color:var(--green)}
+.rtable tr.now td{background:#FFFBEB}
+.rtable td code{font-family:Consolas,monospace;font-size:12px}
+.loop-code{background:#0F172A;color:#E2E8F0;border-radius:10px;padding:10px 14px;font:13px/1.7 Consolas,monospace;margin:10px 0}
+.loop-code .hl{background:#7C3AED;color:#fff;border-radius:4px;padding:0 4px}
+.loop-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.lp{background:#fff;border:1px solid var(--line);border-radius:10px;min-height:120px;display:flex;flex-direction:column}
+.lp-t{font-size:12px;font-weight:800;color:var(--muted);padding:6px 10px;border-bottom:1px solid var(--line)}
+.lp-b{padding:8px;display:flex;flex-direction:column-reverse;gap:6px;flex:1}
+.lp-b.console{flex-direction:column;font-family:Consolas,monospace;font-weight:800}
+.chip{border-radius:8px;padding:5px 8px;font:12px/1.3 Consolas,monospace;font-weight:700;background:var(--pur-l);border:1px solid var(--pur-b);color:var(--pur)}
+.chip.b{background:var(--blue-l);border-color:var(--blue-b);color:var(--blue)}
+.chip.a{background:#FFFBEB;border-color:#FCD34D;color:#B45309}
+#db-input{width:100%;font:inherit;font-size:15px;padding:9px 12px;border:1px solid var(--blue-b);border-radius:10px;margin:10px 0}
+.lanes{display:flex;flex-direction:column;gap:8px}
+.lane{display:grid;grid-template-columns:130px 1fr 56px;align-items:center;gap:10px;font-size:13px;font-weight:700}
+.track{position:relative;height:28px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tick{position:absolute;top:5px;width:4px;height:18px;border-radius:2px;background:#B45309}
+.tick.r{background:var(--green);width:8px}
+.cnt{text-align:right;color:var(--pur)}
+footer{margin-top:36px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}.loop-grid{grid-template-columns:1fr 1fr}.lane{grid-template-columns:96px 1fr 44px}}
+@media print{nav,.demo .btns,#db-demo{display:none}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="bar"></div>
+<div class="wrap">
+  <h1>콜백 함수 실습 02 ~ 10 · 동작 원리 도식</h1>
+  <div class="legend">
+    <span style="--c:#2563EB">콜백을 받아 호출하는 쪽 (고차 함수 · 브라우저)</span>
+    <span style="--c:#7C3AED">콜백 함수</span>
+    <span style="--c:#067647">결과</span>
+    <span style="--c:#B45309">사용자 행동 · 타이머</span>
+    <span style="--c:#B42318">제외 · 오류</span>
+  </div>
+  <div class="fig overview"><svg viewBox="0 0 960 205" role="img" aria-label="동기 콜백과 비동기 콜백 분류" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><text x="20" y="26" font-size="14" fill="#334155" font-weight="800" text-anchor="start" style="white-space:pre">언제 호출되나?</text>
+<rect x="20" y="40" width="450" height="46" rx="10" fill="#2563EB" stroke="#2563EB" stroke-width="1.6"/>
+<text x="245.0" y="59.55" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle" style="white-space:pre">지금 바로 · 동기 콜백</text>
+<text x="245.0" y="77.05" font-size="11.5" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">받은 함수가 실행되는 동안 그 자리에서 호출</text>
+<rect x="20" y="100" width="70" height="54" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="55.0" y="123.73" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">02</text>
+<text x="55.0" y="140.23000000000002" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">calc</text>
+<rect x="96" y="100" width="70" height="54" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="131.0" y="123.73" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">03</text>
+<text x="131.0" y="140.23000000000002" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">myForEach</text>
+<rect x="172" y="100" width="70" height="54" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="207.0" y="123.73" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">04</text>
+<text x="207.0" y="140.23000000000002" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">map·filter</text>
+<rect x="248" y="100" width="70" height="54" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="283.0" y="123.73" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">05</text>
+<text x="283.0" y="140.23000000000002" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">reduce</text>
+<rect x="324" y="100" width="70" height="54" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="359.0" y="123.73" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">06</text>
+<text x="359.0" y="140.23000000000002" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">sort·find</text>
+<rect x="400" y="100" width="70" height="54" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="435.0" y="123.73" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">07</text>
+<text x="435.0" y="140.23000000000002" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">체이닝</text>
+<rect x="490" y="40" width="450" height="46" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="715.0" y="59.55" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle" style="white-space:pre">나중에 · 비동기 콜백</text>
+<text x="715.0" y="77.05" font-size="11.5" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">브라우저가 맡아 두었다가 "그때" 호출</text>
+<rect x="490" y="100" width="146" height="54" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="563.0" y="123.41" font-size="13" fill="#6D28D9" font-weight="700" text-anchor="middle" style="white-space:pre">08  이벤트 발생 시</text>
+<text x="563.0" y="139.91" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">클릭 · 입력 · 제출</text>
+<rect x="642" y="100" width="146" height="54" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="715.0" y="123.41" font-size="13" fill="#6D28D9" font-weight="700" text-anchor="middle" style="white-space:pre">09  시간이 지난 뒤</text>
+<text x="715.0" y="139.91" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">setTimeout · Promise</text>
+<rect x="794" y="100" width="146" height="54" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="867.0" y="123.41" font-size="13" fill="#6D28D9" font-weight="700" text-anchor="middle" style="white-space:pre">10  입력이 멈춘 뒤</text>
+<text x="867.0" y="139.91" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">debounce + 이벤트</text>
+<text x="480" y="190" font-size="14" fill="#0F172A" font-weight="800" text-anchor="middle" style="white-space:pre">공통점 : 내가 직접 부르지 않는다 → 함수를 "넘겨 두면" 받은 쪽이 호출한다</text></svg></div>
+  <nav><a href="#s02">02 콜백 계산기</a><a href="#s03">03 forEach · map · filter 직접 만들기</a><a href="#s04">04 map · filter 성적 처리</a><a href="#s05">05 reduce 카페 매출 집계</a><a href="#s06">06 sort · find · some · every</a><a href="#s07">07 메서드 체이닝 주문 정산</a><a href="#s08">08 이벤트 리스너 콜백</a><a href="#s09">09 비동기 콜백과 콜백 지옥</a><a href="#s10">10 종합 · 미니 쇼핑몰</a></nav>
+  
+<section id="s02">
+  <h2><span class="no">02</span>콜백 계산기</h2>
+  <p class="lead">같은 calc 에 다른 콜백을 끼우면 다른 계산이 된다</p>
+  <div class="fig"><svg viewBox="0 0 960 315" role="img" aria-label="콜백 계산기 흐름" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><rect x="20" y="50" width="200" height="56" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="120.0" y="74.48" font-size="14" fill="#334155" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">printCalc(10, '+', 3)</text>
+<text x="120.0" y="91.48" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">기호로 계산 요청</text>
+<rect x="270" y="20" width="200" height="190" rx="12" fill="#fff" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="370" y="42" font-size="12.5" fill="#6D28D9" font-weight="800" text-anchor="middle" style="white-space:pre">ops 객체 (기호 → 콜백)</text>
+<g><rect x="286" y="56" width="60" height="28" rx="6" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.4"/><text x="316.0" y="74.68" font-size="13" fill="#B45309" font-weight="700" text-anchor="middle" style="white-space:pre">'+'</text></g>
+<text x="358" y="75" font-size="14" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">→</text>
+<g><rect x="372" y="56" width="82" height="28" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.4"/><text x="413.0" y="74.68" font-size="13" fill="#6D28D9" font-weight="700" text-anchor="middle" style="white-space:pre">add</text></g>
+<g><rect x="286" y="92" width="60" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="316.0" y="110.68" font-size="13" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">'-'</text></g>
+<text x="358" y="111" font-size="14" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">→</text>
+<g opacity="0.35"><rect x="372" y="92" width="82" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="413.0" y="110.68" font-size="13" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">sub</text></g>
+<g><rect x="286" y="128" width="60" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="316.0" y="146.68" font-size="13" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">'*'</text></g>
+<text x="358" y="147" font-size="14" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">→</text>
+<g opacity="0.35"><rect x="372" y="128" width="82" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="413.0" y="146.68" font-size="13" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">mul</text></g>
+<g><rect x="286" y="164" width="60" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="316.0" y="182.68" font-size="13" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">'/'</text></g>
+<text x="358" y="183" font-size="14" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">→</text>
+<g opacity="0.35"><rect x="372" y="164" width="82" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="413.0" y="182.68" font-size="13" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">div</text></g>
+<line x1="222" y1="78" x2="282" y2="70" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<text x="252" y="62" font-size="11.5" fill="#64748B" font-weight="700" text-anchor="middle" style="white-space:pre">ops['+']</text>
+<rect x="530" y="40" width="210" height="76" rx="10" fill="#2563EB" stroke="#2563EB" stroke-width="1.6"/>
+<text x="635.0" y="66.8" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle" style="white-space:pre">calc(10, 3, add)</text>
+<text x="635.0" y="83.8" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">고차 함수 — 계산 방법을 모름</text>
+<text x="635.0" y="99.8" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">return operation(a, b)</text>
+<line x1="456" y1="70" x2="526" y2="74" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<text x="492" y="62" font-size="11.5" fill="#7C3AED" font-weight="700" text-anchor="middle" style="white-space:pre">add 를 넘김</text>
+<rect x="530" y="160" width="210" height="50" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="635.0" y="181.8" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle" style="white-space:pre">add(10, 3)</text>
+<text x="635.0" y="198.8" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">operation 자리에서 호출됨</text>
+<line x1="635" y1="118" x2="635" y2="156" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<text x="680" y="142" font-size="11.5" fill="#7C3AED" font-weight="700" text-anchor="middle" style="white-space:pre">콜백 호출</text>
+<rect x="790" y="160" width="150" height="50" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="865.0" y="182.76" font-size="18" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">13</text>
+<text x="865.0" y="199.76" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">'10 + 3 = 13'</text>
+<line x1="742" y1="185" x2="786" y2="185" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<rect x="20" y="250" width="300" height="50" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="170.0" y="271.16" font-size="13" fill="#334155" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">calc(2, 10, (a, b) =&gt; a ** b)</text>
+<text x="170.0" y="288.16" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">ops 에 없는 계산</text>
+<rect x="380" y="250" width="240" height="50" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="500.0" y="271.48" font-size="14" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">(a, b) =&gt; a ** b</text>
+<text x="500.0" y="288.48" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">그 자리에서 만든 익명 화살표 함수</text>
+<line x1="322" y1="275" x2="376" y2="275" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="680" y="250" width="150" height="50" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="755.0" y="272.76" font-size="18" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">1024</text>
+<text x="755.0" y="289.76" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">'2 ** 10 = 1024'</text>
+<line x1="622" y1="275" x2="676" y2="275" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<text x="649" y="244" font-size="10.5" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">calc 가 호출</text>
+<text x="940" y="240" font-size="12.5" fill="#1D4ED8" font-weight="800" text-anchor="end" style="white-space:pre">calc 는 한 줄도 고치지 않았다</text></svg></div>
+  
+  <div class="cols">
+    <pre class="code">function calc(a, b, operation) {
+    return operation(a, b);        // 받은 함수를 여기서 호출
+}
+const ops = { '+': add, '-': sub, '*': mul, '/': div };
+calc(10, 3, ops['+']);             // → add(10, 3) → 13
+calc(2, 10, (a, b) =&gt; a ** b);     // → 1024</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>calc 는 "언제 계산할지"만, 콜백은 "어떻게 계산할지"만 맡는다</li><li>객체 값에 함수를 저장하면 if / switch 없이 기호로 바로 찾는다</li><li>없는 기호(ops['^'])는 undefined → 호출하면 TypeError</li></ul></div>
+  </div>
+</section>
+<section id="s03">
+  <h2><span class="no">03</span>forEach · map · filter 직접 만들기</h2>
+  <p class="lead">배열 메서드 = for 문 + 요소마다 콜백 호출</p>
+  <div class="fig"><svg viewBox="0 0 960 358" role="img" aria-label="forEach map filter 구현 원리" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><text x="20" y="46" font-size="13" fill="#334155" font-weight="800" text-anchor="start" style="white-space:pre">arr = nums</text>
+<g><rect x="300" y="24" width="60" height="36" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="330.0" y="47.4" font-size="15" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">1</text></g>
+<text x="330" y="76" font-size="11" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">i = 0</text>
+<g><rect x="376" y="24" width="60" height="36" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="406.0" y="47.4" font-size="15" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">2</text></g>
+<text x="406" y="76" font-size="11" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">i = 1</text>
+<g><rect x="452" y="24" width="60" height="36" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="482.0" y="47.4" font-size="15" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">3</text></g>
+<text x="482" y="76" font-size="11" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">i = 2</text>
+<g><rect x="528" y="24" width="60" height="36" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="558.0" y="47.4" font-size="15" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">4</text></g>
+<text x="558" y="76" font-size="11" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">i = 3</text>
+<g><rect x="604" y="24" width="60" height="36" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="634.0" y="47.4" font-size="15" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">5</text></g>
+<text x="634" y="76" font-size="11" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">i = 4</text>
+<rect x="20" y="120" width="230" height="60" rx="10" fill="#2563EB" stroke="#2563EB" stroke-width="1.6"/>
+<text x="135.0" y="146.32" font-size="13.5" fill="#FFFFFF" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">for (i = 0; i &lt; 5; i++)</text>
+<text x="135.0" y="163.32" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">세 함수의 공통 엔진</text>
+<rect x="300" y="118" width="364" height="64" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="482.0" y="146.8" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">callback(arr[i], i, arr)</text>
+<text x="482.0" y="163.8" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">요소마다 1번씩, 정해진 순서(요소 → 인덱스 → 배열)로 전달</text>
+<line x1="330" y1="82" x2="444.0" y2="114" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<line x1="406" y1="82" x2="463.0" y2="114" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<line x1="482" y1="82" x2="482.0" y2="114" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<line x1="558" y1="82" x2="501.0" y2="114" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<line x1="634" y1="82" x2="520.0" y2="114" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<line x1="252" y1="150" x2="296" y2="150" stroke="#2563EB" stroke-width="1.8" marker-end="url(#m-blue)"/>
+<text x="274" y="142" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="middle" style="white-space:pre">반복</text>
+<line x1="370" y1="184" x2="140" y2="232" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<line x1="482" y1="184" x2="482" y2="232" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<line x1="600" y1="184" x2="800" y2="232" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<rect x="20" y="236" width="250" height="84" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="145.0" y="266.3" font-size="15" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">myForEach</text>
+<text x="145.0" y="283.8" font-size="11.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">return 값을 버린다</text>
+<text x="145.0" y="300.3" font-size="11.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">→ 결과 : undefined</text>
+<rect x="300" y="236" width="364" height="84" rx="10" fill="#fff" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="482" y="256" font-size="12.5" fill="#067647" font-weight="800" text-anchor="middle" style="white-space:pre">myMap : 콜백의 return 값을 push</text>
+<g><rect x="318" y="268" width="56" height="36" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="346.0" y="291.4" font-size="15" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">2</text></g>
+<g><rect x="384" y="268" width="56" height="36" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="412.0" y="291.4" font-size="15" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">4</text></g>
+<g><rect x="450" y="268" width="56" height="36" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="478.0" y="291.4" font-size="15" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">6</text></g>
+<g><rect x="516" y="268" width="56" height="36" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="544.0" y="291.4" font-size="15" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">8</text></g>
+<g><rect x="582" y="268" width="56" height="36" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="610.0" y="291.4" font-size="15" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">10</text></g>
+<rect x="690" y="236" width="250" height="84" rx="10" fill="#fff" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="815" y="256" font-size="12.5" fill="#067647" font-weight="800" text-anchor="middle" style="white-space:pre">myFilter : true 인 arr[i] 만 push</text>
+<g opacity="0.35"><rect x="702" y="268" width="40" height="36" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="722.0" y="291.04" font-size="14" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">1</text><line x1="708" y1="286.0" x2="736" y2="286.0" stroke="#B42318" stroke-width="1.6"/></g>
+<g><rect x="749" y="268" width="40" height="36" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="769.0" y="291.04" font-size="14" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">2</text></g>
+<g opacity="0.35"><rect x="796" y="268" width="40" height="36" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="816.0" y="291.04" font-size="14" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">3</text><line x1="802" y1="286.0" x2="830" y2="286.0" stroke="#B42318" stroke-width="1.6"/></g>
+<g><rect x="843" y="268" width="40" height="36" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="863.0" y="291.04" font-size="14" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">4</text></g>
+<g opacity="0.35"><rect x="890" y="268" width="40" height="36" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="910.0" y="291.04" font-size="14" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">5</text><line x1="896" y1="286.0" x2="924" y2="286.0" stroke="#B42318" stroke-width="1.6"/></g>
+<text x="482" y="344" font-size="13" fill="#0F172A" font-weight="700" text-anchor="middle" style="white-space:pre">세 함수의 차이는 "콜백이 돌려준 값을 어떻게 쓰느냐" 뿐 — 내장 forEach · map · filter 도 같은 구조</text></svg></div>
+  
+  <div class="cols">
+    <pre class="code">function myMap(arr, callback) {
+    const result = [];
+    for (let i = 0; i &lt; arr.length; i++) {
+        result.push(callback(arr[i], i, arr));   // 콜백의 return 값
+    }
+    return result;
+}</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>콜백에는 항상 (요소, 인덱스, 원본 배열) 순서로 전달된다</li><li>forEach 는 결과를 버리고, map 은 return 값을, filter 는 원래 요소를 담는다</li><li>filter 에서 콜백 결과(true)를 push 하면 [true, true] 가 되는 실수</li></ul></div>
+  </div>
+</section>
+<section id="s04">
+  <h2><span class="no">04</span>map · filter 성적 처리</h2>
+  <p class="lead">객체 배열을 변환(map)하고 골라낸다(filter)</p>
+  <div class="fig"><svg viewBox="0 0 960 300" role="img" aria-label="map filter 성적 처리 흐름" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><rect x="20" y="120" width="150" height="70" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="95.0" y="151.8" font-size="15" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">students</text>
+<text x="95.0" y="168.8" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">6명 · 국영수 점수</text>
+<rect x="220" y="120" width="170" height="70" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="305.0" y="151.48" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle" style="white-space:pre">map(평균 계산)</text>
+<text x="305.0" y="168.48" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">객체 → { name, avg }</text>
+<line x1="172" y1="155" x2="216" y2="155" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<rect x="440" y="120" width="150" height="70" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="515.0" y="151.8" font-size="15" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">averages</text>
+<text x="515.0" y="168.8" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">6개 { name, avg }</text>
+<line x1="392" y1="155" x2="436" y2="155" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<path d="M592,140 C620,140 620,52 650,52" fill="none" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<path d="M592,155 L650,155" fill="none" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<path d="M592,170 C620,170 620,258 650,258" fill="none" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="655" y="22" width="180" height="60" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="745.0" y="47.93" font-size="11.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">map(a =&gt; …toGrade(a.avg))</text>
+<text x="745.0" y="64.43" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">콜백 안에서 함수 재사용</text>
+<rect x="655" y="125" width="180" height="60" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="745.0" y="150.93" font-size="11.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">filter(a =&gt; a.avg &gt;= 70)</text>
+<text x="745.0" y="167.43" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">조건이 true 인 것만</text>
+<rect x="655" y="228" width="180" height="60" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="745.0" y="253.93" font-size="11.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">filter(a =&gt; a.avg &lt; 70)</text>
+<text x="745.0" y="270.43" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">조건이 true 인 것만</text>
+<rect x="860" y="22" width="90" height="60" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="905.0" y="48.41" font-size="13" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">등급 6개</text>
+<text x="905.0" y="64.91" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">김민준(A)…</text>
+<rect x="860" y="125" width="90" height="60" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="905.0" y="151.41" font-size="13" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">합격 4명</text>
+<text x="905.0" y="167.91" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">join(", ")</text>
+<rect x="860" y="228" width="90" height="60" rx="10" fill="#FEF3F2" stroke="#FCA5A5" stroke-width="1.6"/>
+<text x="905.0" y="254.66" font-size="13" fill="#B42318" font-weight="700" text-anchor="middle" style="white-space:pre">불합격 2명</text>
+<text x="905.0" y="270.65999999999997" font-size="10" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">박도윤 · 정우진</text>
+<line x1="837" y1="52" x2="856" y2="52" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<line x1="837" y1="155" x2="856" y2="155" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<line x1="837" y1="258" x2="856" y2="258" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<text x="20" y="280" font-size="13" fill="#1D4ED8" font-weight="800" text-anchor="start" style="white-space:pre">원본 students 는 그대로 — map · filter 는 항상 새 배열을 만든다</text></svg></div>
+  
+  <div class="cols">
+    <pre class="code">const averages = students.map(s =&gt; ({
+    name: s.name,
+    avg: Math.round((s.kor + s.eng + s.math) / 3 * 10) / 10
+}));
+const passed = averages.filter(a =&gt; a.avg &gt;= 70);
+const labels = averages.map(a =&gt; a.name + '(' + toGrade(a.avg) + ')');</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>map 콜백이 객체를 return 하면 객체 배열이 된다 → 객체는 ( ) 로 감싸기</li><li>긴 조건문은 toGrade 처럼 이름 있는 함수로 분리해 콜백 안에서 재사용</li><li>averages 하나에서 여러 결과를 뽑아도 원본은 그대로</li></ul></div>
+  </div>
+</section>
+<section id="s05">
+  <h2><span class="no">05</span>reduce 카페 매출 집계</h2>
+  <p class="lead">콜백이 return 한 값이 다음 회차의 누적값(acc)이 된다</p>
+  
+  
+<div class="demo" id="reduce-demo">
+  <div class="demo-head"><b>reduce 단계별 보기</b>
+    <span class="btns"><button data-r="prev">◀ 이전</button><button data-r="next">다음 회차 ▶</button><button data-r="reset">처음으로</button></span></div>
+  <div class="orders" id="r-orders"></div>
+  <table class="rtable"><thead><tr><th>회차</th><th>현재 주문 (o)</th><th>금액</th><th>sum (누적값)</th><th>byCategory (누적 객체)</th></tr></thead><tbody id="r-body"></tbody></table>
+  <p class="demo-note" id="r-note"></p>
+</div>
+  <div class="cols">
+    <pre class="code">const total = orders.reduce((sum, o) =&gt; sum + o.price * o.qty, 0);
+
+const byCategory = orders.reduce((acc, o) =&gt; {
+    acc[o.category] = (acc[o.category] || 0) + o.price * o.qty;
+    return acc;                     // 빠뜨리면 다음 회차 acc 가 undefined
+}, {});</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>초기값(0 또는 {})이 첫 회차의 누적값 — 숫자 합계에 초기값을 빼면 객체 + 숫자가 된다</li><li>객체 누적은 "없으면 0 부터" (acc[key] || 0) 패턴</li><li>아래 [다음 회차] 버튼으로 누적값이 바뀌는 과정을 확인</li></ul></div>
+  </div>
+</section>
+<section id="s06">
+  <h2><span class="no">06</span>sort · find · some · every</h2>
+  <p class="lead">비교 콜백은 순서를, 검색 콜백은 멈출 곳을 정한다</p>
+  <div class="fig"><svg viewBox="0 0 960 430" role="img" aria-label="sort 비교 콜백과 조기 종료" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><rect x="20" y="20" width="300" height="200" rx="12" fill="#fff" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="170" y="44" font-size="13" fill="#6D28D9" font-weight="800" text-anchor="middle" style="white-space:pre">sort 가 묻는 것 : compare(a, b)</text>
+<g><rect x="36" y="60" width="120" height="38" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/><text x="96.0" y="83.68" font-size="13" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">return &lt; 0</text></g>
+<text x="168" y="84" font-size="15" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">→</text>
+<text x="250" y="84" font-size="14" fill="#0F172A" font-weight="800" text-anchor="middle" style="white-space:pre">a 를 앞에</text>
+<g><rect x="36" y="112" width="120" height="38" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="96.0" y="135.68" font-size="13" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">return 0</text></g>
+<text x="168" y="136" font-size="15" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">→</text>
+<text x="250" y="136" font-size="14" fill="#0F172A" font-weight="800" text-anchor="middle" style="white-space:pre">순서 그대로</text>
+<g><rect x="36" y="164" width="120" height="38" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.4"/><text x="96.0" y="187.68" font-size="13" fill="#6D28D9" font-weight="700" text-anchor="middle" style="white-space:pre">return &gt; 0</text></g>
+<text x="168" y="188" font-size="15" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">→</text>
+<text x="250" y="188" font-size="14" fill="#0F172A" font-weight="800" text-anchor="middle" style="white-space:pre">b 를 앞에</text>
+<rect x="350" y="20" width="300" height="214" rx="12" fill="#fff" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="500" y="44" font-size="13" fill="#1D4ED8" font-weight="800" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">(a, b) =&gt; a.price - b.price</text>
+<g><rect x="370" y="62" width="125" height="40" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="432.5" y="86.32" font-size="12" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">a 무선 마우스</text></g>
+<g><rect x="505" y="62" width="125" height="40" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="567.5" y="86.32" font-size="12" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">b USB 허브</text></g>
+<text x="432" y="118" font-size="12" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">29,000</text>
+<text x="567" y="118" font-size="12" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">19,000</text>
+<text x="500" y="146" font-size="12.5" fill="#6D28D9" font-weight="800" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">29000 - 19000 = 10000  ( &gt; 0 )</text>
+<g><rect x="370" y="162" width="125" height="40" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="432.5" y="186.32" font-size="12" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">USB 허브</text></g>
+<g><rect x="505" y="162" width="125" height="40" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="567.5" y="186.32" font-size="12" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">무선 마우스</text></g>
+<text x="500" y="222" font-size="11.5" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">b 가 앞으로 → 싼 것부터 (오름차순)</text>
+<rect x="690" y="20" width="250" height="50" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="815.0" y="41.48" font-size="14" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">products (원본)</text>
+<text x="815.0" y="58.48" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">정렬 후에도 순서 그대로</text>
+<rect x="690" y="100" width="250" height="50" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="815.0" y="121.48" font-size="14" fill="#1D4ED8" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">[...products]</text>
+<text x="815.0" y="138.48000000000002" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">전개 연산자로 복사본 만들기</text>
+<rect x="690" y="180" width="250" height="46" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="815.0" y="199.48" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.sort(compare)</text>
+<text x="815.0" y="216.48" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">복사본만 바뀐다</text>
+<line x1="815" y1="72" x2="815" y2="96" stroke="#2563EB" stroke-width="1.8" marker-end="url(#m-blue)"/>
+<line x1="815" y1="152" x2="815" y2="176" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<text x="20" y="268" font-size="14" fill="#0F172A" font-weight="800" text-anchor="start" style="white-space:pre">찾는 콜백은 답이 나오면 즉시 멈춘다</text>
+<text x="20" y="308" font-size="12" fill="#6D28D9" font-weight="800" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">find(5만원↓ · ★4.5↑)</text>
+<g><rect x="230" y="284" width="96" height="34" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="278.0" y="304.96" font-size="11" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">무선 마우스</text></g>
+<circle cx="322" cy="285" r="7.5" fill="#067647"/>
+<text x="322" y="289" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✓</text>
+<g opacity="0.35"><rect x="334" y="284" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="382.0" y="304.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">기계식 키보드</text></g>
+<g opacity="0.35"><rect x="438" y="284" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="486.0" y="304.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">USB 허브</text></g>
+<g opacity="0.35"><rect x="542" y="284" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="590.0" y="304.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">모니터 받침대</text></g>
+<g opacity="0.35"><rect x="646" y="284" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="694.0" y="304.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">노트북 거치대</text></g>
+<g opacity="0.35"><rect x="750" y="284" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="798.0" y="304.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">웹캠</text></g>
+<line x1="330" y1="280" x2="330" y2="322" stroke="#B42318" stroke-width="2.2" stroke-dasharray="4 3"/>
+<text x="940" y="306" font-size="13" fill="#067647" font-weight="800" text-anchor="end" style="white-space:pre">→ 무선 마우스</text>
+<text x="20" y="354" font-size="12" fill="#6D28D9" font-weight="800" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">some(stock === 0)</text>
+<g><rect x="230" y="330" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="278.0" y="350.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">무선 마우스</text></g>
+<circle cx="322" cy="331" r="7.5" fill="#B42318"/>
+<text x="322" y="335" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✗</text>
+<g><rect x="334" y="330" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="382.0" y="350.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">기계식 키보드</text></g>
+<circle cx="426" cy="331" r="7.5" fill="#B42318"/>
+<text x="426" y="335" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✗</text>
+<g><rect x="438" y="330" width="96" height="34" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="486.0" y="350.96" font-size="11" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">USB 허브</text></g>
+<circle cx="530" cy="331" r="7.5" fill="#067647"/>
+<text x="530" y="335" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✓</text>
+<g opacity="0.35"><rect x="542" y="330" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="590.0" y="350.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">모니터 받침대</text></g>
+<g opacity="0.35"><rect x="646" y="330" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="694.0" y="350.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">노트북 거치대</text></g>
+<g opacity="0.35"><rect x="750" y="330" width="96" height="34" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="798.0" y="350.96" font-size="11" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">웹캠</text></g>
+<line x1="538" y1="326" x2="538" y2="368" stroke="#B42318" stroke-width="2.2" stroke-dasharray="4 3"/>
+<text x="940" y="352" font-size="13" fill="#067647" font-weight="800" text-anchor="end" style="white-space:pre">→ true</text>
+<text x="20" y="400" font-size="12" fill="#6D28D9" font-weight="800" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">every(rating &gt;= 4.0)</text>
+<g><rect x="230" y="376" width="96" height="34" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/><text x="278.0" y="396.96" font-size="11" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">무선 마우스</text></g>
+<circle cx="322" cy="377" r="7.5" fill="#067647"/>
+<text x="322" y="381" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✓</text>
+<g><rect x="334" y="376" width="96" height="34" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/><text x="382.0" y="396.96" font-size="11" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">기계식 키보드</text></g>
+<circle cx="426" cy="377" r="7.5" fill="#067647"/>
+<text x="426" y="381" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✓</text>
+<g><rect x="438" y="376" width="96" height="34" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/><text x="486.0" y="396.96" font-size="11" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">USB 허브</text></g>
+<circle cx="530" cy="377" r="7.5" fill="#067647"/>
+<text x="530" y="381" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✓</text>
+<g><rect x="542" y="376" width="96" height="34" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/><text x="590.0" y="396.96" font-size="11" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">모니터 받침대</text></g>
+<circle cx="634" cy="377" r="7.5" fill="#067647"/>
+<text x="634" y="381" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✓</text>
+<g><rect x="646" y="376" width="96" height="34" rx="6" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.4"/><text x="694.0" y="396.96" font-size="11" fill="#1D4ED8" font-weight="700" text-anchor="middle" style="white-space:pre">노트북 거치대</text></g>
+<circle cx="738" cy="377" r="7.5" fill="#067647"/>
+<text x="738" y="381" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✓</text>
+<g><rect x="750" y="376" width="96" height="34" rx="6" fill="#FEF3F2" stroke="#FCA5A5" stroke-width="1.4"/><text x="798.0" y="396.96" font-size="11" fill="#B42318" font-weight="700" text-anchor="middle" style="white-space:pre">웹캠</text></g>
+<circle cx="842" cy="377" r="7.5" fill="#B42318"/>
+<text x="842" y="381" font-size="10" fill="#FFFFFF" font-weight="800" text-anchor="middle" style="white-space:pre">✗</text>
+<line x1="850" y1="372" x2="850" y2="414" stroke="#B42318" stroke-width="2.2" stroke-dasharray="4 3"/>
+<text x="940" y="398" font-size="13" fill="#B42318" font-weight="800" text-anchor="end" style="white-space:pre">→ false</text>
+<text x="860" y="268" font-size="11" fill="#64748B" font-weight="600" text-anchor="end" style="white-space:pre">점선 = 멈춘 곳 · 흐린 칸 = 검사 안 함</text></svg></div>
+  
+  <div class="cols">
+    <pre class="code">const byPrice = [...products].sort((a, b) =&gt; a.price - b.price);
+const byRating = [...products].sort((a, b) =&gt; b.rating - a.rating || a.price - b.price);
+products.find(p =&gt; p.price &lt;= 50000 &amp;&amp; p.rating &gt;= 4.5);   // 요소 1개
+products.some(p =&gt; p.stock === 0);                          // true / false
+products.every(p =&gt; p.rating &gt;= 4.0);                       // true / false</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>sort 는 원본을 바꾼다 → [...arr] 복사본을 정렬</li><li>비교 콜백 없이 숫자를 정렬하면 문자열 비교 → [1, 10, 100, 9]</li><li>find · some · every 는 답이 정해지면 나머지를 검사하지 않는다</li></ul></div>
+  </div>
+</section>
+<section id="s07">
+  <h2><span class="no">07</span>메서드 체이닝 주문 정산</h2>
+  <p class="lead">filter → map → sort → reduce 를 하나의 파이프라인으로</p>
+  <div class="fig"><svg viewBox="0 0 960 378" role="img" aria-label="메서드 체이닝 정산 파이프라인" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><rect x="20" y="40.0" width="170" height="110" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="105.0" y="91.3" font-size="15" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">orders</text>
+<text x="105.0" y="109.3" font-size="12" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">8건</text>
+<line x1="192" y1="95" x2="208" y2="95" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="212" y="44.0" width="170" height="102" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="297.0" y="90.82" font-size="13.5" fill="#FFFFFF" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.filter(isPaid)</text>
+<text x="297.0" y="108.82" font-size="12" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">6건</text>
+<text x="297.0" y="176" font-size="11" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">취소 · 대기 2건 제외</text>
+<line x1="384" y1="95" x2="400" y2="95" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="404" y="48.0" width="170" height="94" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="489.0" y="90.82" font-size="13.5" fill="#FFFFFF" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.map(toSettlement)</text>
+<text x="489.0" y="108.82" font-size="12" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">6건</text>
+<text x="489.0" y="176" font-size="11" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">수수료 · 정산금액 계산</text>
+<line x1="576" y1="95" x2="592" y2="95" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="596" y="52.0" width="170" height="86" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="681.0" y="90.82" font-size="13.5" fill="#FFFFFF" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.sort(byAmountDesc)</text>
+<text x="681.0" y="108.82" font-size="12" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">6건</text>
+<text x="681.0" y="176" font-size="11" fill="#64748B" font-weight="600" text-anchor="middle" style="white-space:pre">결제금액 높은 순</text>
+<line x1="768" y1="95" x2="784" y2="95" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="788" y="64.0" width="170" height="62" rx="10" fill="#067647" stroke="#067647" stroke-width="1.6"/>
+<text x="873.0" y="90.82" font-size="13.5" fill="#FFFFFF" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.reduce(합계)</text>
+<text x="873.0" y="108.82" font-size="12" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">1개</text>
+<text x="758" y="228" font-size="11" fill="#64748B" font-weight="600" text-anchor="end" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">{ count, amount, fee, net }</text>
+<text x="20" y="26" font-size="13" fill="#0F172A" font-weight="800" text-anchor="start" style="white-space:pre">각 단계가 "새 배열"을 돌려주므로 점(.)으로 이어 쓸 수 있다</text>
+<rect x="770" y="196" width="180" height="56" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="860.0" y="221.05" font-size="15" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">결제 249,000원</text>
+<text x="860.0" y="237.55" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">수수료 8,217 · 정산 240,783</text>
+<line x1="860" y1="128" x2="860" y2="192" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<text x="20" y="290" font-size="13" fill="#0F172A" font-weight="800" text-anchor="start" style="white-space:pre">고객 TOP 3 : 객체는 정렬이 없으니 배열로 바꿨다가 정렬한다</text>
+<rect x="20" y="306" width="150" height="56" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="95.0" y="330.25" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">settled</text>
+<text x="95.0" y="346.75" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">reduce → 고객별 합계 객체</text>
+<line x1="172" y1="334" x2="186" y2="334" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="190" y="306" width="160" height="56" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="270.0" y="330.25" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">Object.entries</text>
+<text x="270.0" y="346.75" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">[[고객, 합계], …]</text>
+<line x1="352" y1="334" x2="366" y2="334" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="370" y="306" width="230" height="56" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="485.0" y="330.25" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.sort((a, b) =&gt; b[1] - a[1])</text>
+<text x="485.0" y="346.75" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">합계 내림차순</text>
+<line x1="602" y1="334" x2="616" y2="334" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="620" y="306" width="120" height="56" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="680.0" y="330.25" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.slice(0, 3)</text>
+<text x="680.0" y="346.75" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">앞에서 3개</text>
+<line x1="742" y1="334" x2="756" y2="334" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="760" y="306" width="180" height="56" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="850.0" y="330.25" font-size="12.5" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">1위 이영희 77,000</text>
+<text x="850.0" y="346.75" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">2위 정다은 · 3위 김철수</text></svg></div>
+  
+  <div class="cols">
+    <pre class="code">const settled = orders
+    .filter(isPaid)          // 8건 → 6건
+    .map(toSettlement)       // 정산 객체로
+    .sort(byAmountDesc);     // 금액 높은 순
+const summary = settled.reduce((acc, s) =&gt; { … return acc; },
+                               { count: 0, amount: 0, fee: 0, net: 0 });</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>콜백에 이름(isPaid · toSettlement)을 붙이면 체인이 문장처럼 읽힌다</li><li>순서가 중요 : map 을 먼저 하면 status 가 사라져 filter 가 모두 false</li><li>객체는 Object.entries 로 배열이 되어야 sort · slice 를 쓸 수 있다</li></ul></div>
+  </div>
+</section>
+<section id="s08">
+  <h2><span class="no">08</span>이벤트 리스너 콜백</h2>
+  <p class="lead">등록은 지금, 실행은 이벤트가 일어날 때 브라우저가</p>
+  <div class="fig"><svg viewBox="0 0 960 450" role="img" aria-label="이벤트 리스너 콜백과 이벤트 위임" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><text x="20" y="26" font-size="13.5" fill="#1D4ED8" font-weight="800" text-anchor="start" style="white-space:pre">① 등록 : 지금은 실행하지 않고 맡겨 둔다</text>
+<rect x="20" y="40" width="270" height="56" rx="10" fill="#EFF6FF" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="155.0" y="64.0" font-size="12.5" fill="#1D4ED8" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">addEventListener('click', 콜백)</text>
+<text x="155.0" y="81.0" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">페이지가 열릴 때 1번 실행</text>
+<rect x="340" y="34" width="250" height="150" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+<text x="465" y="58" font-size="13" fill="#6D28D9" font-weight="800" text-anchor="middle" style="white-space:pre">브라우저 : 리스너 목록</text>
+<g><rect x="356" y="70" width="218" height="28" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.4"/><text x="465.0" y="88.14" font-size="11.5" fill="#6D28D9" font-weight="700" text-anchor="middle" style="white-space:pre">#count-btn · click → 콜백</text></g>
+<g><rect x="356" y="106" width="218" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="465.0" y="124.14" font-size="11.5" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">#memo · input → 콜백</text></g>
+<g><rect x="356" y="142" width="218" height="28" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="465.0" y="160.14" font-size="11.5" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">#todo-list · click → 콜백</text></g>
+<line x1="292" y1="68" x2="336" y2="84" stroke="#2563EB" stroke-width="1.8" marker-end="url(#m-blue)"/>
+<text x="314" y="66" font-size="11.5" fill="#2563EB" font-weight="700" text-anchor="middle" style="white-space:pre">맡김</text>
+<text x="20" y="140" font-size="13.5" fill="#6D28D9" font-weight="800" text-anchor="start" style="white-space:pre">② 사용자 클릭 : 브라우저가 호출한다</text>
+<rect x="20" y="154" width="140" height="46" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6"/>
+<text x="90.0" y="173.73" font-size="14" fill="#B45309" font-weight="700" text-anchor="middle" style="white-space:pre">🖱 클릭!</text>
+<text x="90.0" y="190.23" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">언제 일어날지 모름</text>
+<line x1="162" y1="177" x2="336" y2="150" stroke="#B45309" stroke-width="1.8" marker-end="url(#m-amber)"/>
+<rect x="640" y="40" width="300" height="64" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="790.0" y="68.8" font-size="15" fill="#FFFFFF" font-weight="700" text-anchor="middle" style="white-space:pre">콜백(e) 실행</text>
+<text x="790.0" y="85.8" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">e = 이벤트 객체 (e.target · preventDefault)</text>
+<line x1="592" y1="84" x2="636" y2="74" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<text x="614" y="66" font-size="11.5" fill="#7C3AED" font-weight="700" text-anchor="middle" style="white-space:pre">호출</text>
+<rect x="640" y="124" width="300" height="56" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="790.0" y="148.8" font-size="15" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">'클릭 3회'</text>
+<text x="790.0" y="165.8" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">콜백 밖의 count 변수가 값을 기억</text>
+<line x1="790" y1="106" x2="790" y2="120" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<text x="20" y="252" font-size="13.5" fill="#0F172A" font-weight="800" text-anchor="start" style="white-space:pre">③ 이벤트 위임 : 나중에 생긴 버튼도 부모의 리스너 하나로 처리</text>
+<rect x="20" y="266" width="560" height="170" rx="12" fill="#fff" stroke="#93C5FD" stroke-width="1.6"/>
+<text x="40" y="290" font-size="13" fill="#1D4ED8" font-weight="800" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">ul#todo-list  ← 리스너 1개</text>
+<rect x="40" y="304" width="370" height="50" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="56" y="334" font-size="12" fill="#64748B" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">li</text>
+<g><rect x="84" y="314" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="164.0" y="333.32" font-size="12" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">span 장보기</text></g>
+<g><rect x="258" y="314" width="136" height="30" rx="6" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.4"/><text x="326.0" y="333.32" font-size="12" fill="#B45309" font-weight="700" text-anchor="middle" style="white-space:pre">button.del 삭제</text></g>
+<rect x="40" y="366" width="370" height="50" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+<text x="56" y="396" font-size="12" fill="#64748B" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">li</text>
+<g><rect x="84" y="376" width="160" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="164.0" y="395.32" font-size="12" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">span 과제 제출</text></g>
+<g><rect x="258" y="376" width="136" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/><text x="326.0" y="395.32" font-size="12" fill="#334155" font-weight="700" text-anchor="middle" style="white-space:pre">button.del 삭제</text></g>
+<path d="M394,329 C480,329 480,282 400,282" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#m-amber)"/>
+<text x="490" y="312" font-size="12" fill="#B45309" font-weight="800" text-anchor="start" style="white-space:pre">버블링</text>
+<text x="490" y="328" font-size="11" fill="#B45309" font-weight="600" text-anchor="start" style="white-space:pre">(부모로 전파)</text>
+<rect x="620" y="266" width="320" height="76" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="780.0" y="300.0" font-size="12.5" fill="#FFFFFF" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">e.target.classList.contains('del')</text>
+<text x="780.0" y="317.0" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">실제로 누른 요소가 삭제 버튼인가?</text>
+<rect x="620" y="366" width="320" height="70" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="780.0" y="397.0" font-size="12.5" fill="#067647" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">e.target.closest('li').remove()</text>
+<text x="780.0" y="414.0" font-size="11" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">true 면 그 li 삭제 → updateCount()</text>
+<line x1="582" y1="300" x2="616" y2="300" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<line x1="780" y1="344" x2="780" y2="362" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/></svg></div>
+  
+  <div class="cols">
+    <pre class="code">button.addEventListener('click', function () {   // 등록만 한다
+    count++;                                       // 클릭될 때마다 실행
+    countText.textContent = '클릭 ' + count + '회';
+});
+todoList.addEventListener('click', e =&gt; {          // 이벤트 위임
+    if (e.target.classList.contains('del')) e.target.closest('li').remove();
+});</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>addEventListener(…, handle()) 처럼 괄호를 붙이면 지금 실행되고 undefined 가 등록된다</li><li>button.onclick = fn 도 같은 원리의 콜백이지만 한 이벤트에 하나만 등록된다</li><li>버블링 덕분에 부모 하나에 리스너를 달면 나중에 추가된 자식도 처리된다</li></ul></div>
+  </div>
+</section>
+<section id="s09">
+  <h2><span class="no">09</span>비동기 콜백과 콜백 지옥</h2>
+  <p class="lead">0ms 타이머도 "지금 코드가 다 끝난 뒤"에 실행된다</p>
+  <div class="fig"><svg viewBox="0 0 960 262" role="img" aria-label="콜백 지옥과 async await 비교" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><text x="20" y="26" font-size="14" fill="#B42318" font-weight="800" text-anchor="start" style="white-space:pre">콜백 중첩 (part3)</text>
+<rect x="20" y="40" width="400" height="186" rx="10" fill="#FEF3F2" fill-opacity="0.5" stroke="#FCA5A5" stroke-width="1.5"/>
+<text x="32" y="60" font-size="11.5" fill="#B42318" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">checkStock('키보드', (err, order) =&gt; {</text>
+<text x="44" y="77" font-size="10.5" fill="#64748B" font-weight="600" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">if (err) { … return; }</text>
+<rect x="54" y="84" width="332" height="142" rx="10" fill="#FEF3F2" fill-opacity="0.65" stroke="#FCA5A5" stroke-width="1.5"/>
+<text x="66" y="104" font-size="11.5" fill="#B42318" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">pay(order, (err, paid) =&gt; {</text>
+<text x="78" y="121" font-size="10.5" fill="#64748B" font-weight="600" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">if (err) { … return; }</text>
+<rect x="88" y="128" width="264" height="98" rx="10" fill="#FEF3F2" fill-opacity="0.8" stroke="#FCA5A5" stroke-width="1.5"/>
+<text x="100" y="148" font-size="11.5" fill="#B42318" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">ship(paid, (err, shipped) =&gt; {</text>
+<text x="112" y="165" font-size="10.5" fill="#64748B" font-weight="600" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">if (err) { … return; }</text>
+<g><rect x="122" y="172" width="196" height="34" rx="6" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.4"/><text x="220.0" y="193.14" font-size="11.5" fill="#067647" font-weight="700" text-anchor="middle" style="white-space:pre">console.log('주문 처리 끝')</text></g>
+<text x="20" y="250" font-size="12" fill="#B42318" font-weight="700" text-anchor="start" style="white-space:pre">단계마다 한 칸씩 깊어지고, err 처리도 반복</text>
+<rect x="445" y="70" width="160" height="92" rx="10" fill="#7C3AED" stroke="#7C3AED" stroke-width="1.6"/>
+<text x="525.0" y="104.48" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle" style="white-space:pre">promisify(fn)</text>
+<text x="525.0" y="121.48" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">콜백 함수를</text>
+<text x="525.0" y="137.48000000000002" font-size="11" fill="#E0E7FF" font-weight="500" text-anchor="middle" style="white-space:pre">Promise 함수로</text>
+<line x1="422" y1="116" x2="441" y2="116" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<text x="525" y="186" font-size="11.5" fill="#B42318" font-weight="800" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">err  → reject</text>
+<text x="525" y="204" font-size="11.5" fill="#067647" font-weight="800" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">data → resolve</text>
+<line x1="607" y1="116" x2="626" y2="116" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<text x="640" y="26" font-size="14" fill="#067647" font-weight="800" text-anchor="start" style="white-space:pre">async / await (part4)</text>
+<rect x="630" y="40" width="310" height="190" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.5"/>
+<text x="644" y="66" font-size="11.5" fill="#334155" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">try {</text>
+<text x="644" y="94" font-size="11.5" fill="#067647" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">  const order = await checkStockP(item);</text>
+<text x="644" y="122" font-size="11.5" fill="#067647" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">  const paid = await payP(order);</text>
+<text x="644" y="150" font-size="11.5" fill="#067647" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">  await shipP(paid);</text>
+<text x="644" y="178" font-size="11.5" fill="#067647" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">  console.log('주문 처리 끝');</text>
+<text x="644" y="206" font-size="11.5" fill="#334155" font-weight="700" text-anchor="start" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">} catch (err) { 실패 한 곳에서 }</text>
+<text x="940" y="250" font-size="12" fill="#067647" font-weight="700" text-anchor="end" style="white-space:pre">위에서 아래로 읽히는 순서 = 실행 순서</text></svg></div>
+  
+<div class="demo" id="loop-demo">
+  <div class="demo-head"><b>이벤트 루프 단계별 보기 — part1</b>
+    <span class="btns"><button data-l="prev">◀ 이전</button><button data-l="next">다음 단계 ▶</button><button data-l="reset">처음으로</button></span></div>
+  <pre class="loop-code" id="l-code"></pre>
+  <div class="loop-grid">
+    <div class="lp"><div class="lp-t">콜 스택 (지금 실행 중)</div><div class="lp-b" id="l-stack"></div></div>
+    <div class="lp"><div class="lp-t">Web API (브라우저 타이머)</div><div class="lp-b" id="l-api"></div></div>
+    <div class="lp"><div class="lp-t">태스크 대기열</div><div class="lp-b" id="l-queue"></div></div>
+    <div class="lp"><div class="lp-t">Console</div><div class="lp-b console" id="l-console"></div></div>
+  </div>
+  <p class="demo-note" id="l-note"></p>
+</div>
+  <div class="cols">
+    <pre class="code">console.log('A');
+setTimeout(() =&gt; console.log('B'), 0);   // 대기열로
+console.log('C');                        // 출력 : A → C → B
+
+function getUser(id, callback) {         // 에러 우선 콜백
+    setTimeout(() =&gt; users[id] ? callback(null, users[id])
+                               : callback(new Error('없는 회원')), 300);
+}</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>비동기 함수는 결과를 return 할 수 없다 → 콜백(또는 Promise)으로 나중에 전달</li><li>에러 우선 콜백 (err, data) : 콜백 안에서는 항상 err 부터 확인</li><li>아래 [다음 단계] 버튼으로 콜 스택 · 타이머 · 대기열 · 이벤트 루프 흐름을 확인</li></ul></div>
+  </div>
+</section>
+<section id="s10">
+  <h2><span class="no">10</span>종합 · 미니 쇼핑몰</h2>
+  <p class="lead">이벤트 → (debounce) → render → 배열 메서드 → 화면</p>
+  <div class="fig"><svg viewBox="0 0 960 300" role="img" aria-label="미니 쇼핑몰 구조" xmlns="http://www.w3.org/2000/svg"><defs><marker id="m-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563EB"/></marker><marker id="m-pur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7C3AED"/></marker><marker id="m-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#067647"/></marker><marker id="m-gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748B"/></marker><marker id="m-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B42318"/></marker><marker id="m-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B45309"/></marker></defs><rect x="20" y="30" width="160" height="46" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="100.0" y="57.0" font-size="12.5" fill="#334155" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">#search · input</text>
+<rect x="210" y="30" width="170" height="46" rx="10" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1.6"/>
+<text x="295.0" y="57.0" font-size="12.5" fill="#B45309" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">debounce(render, 300)</text>
+<line x1="182" y1="53" x2="206" y2="53" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<rect x="20" y="92" width="160" height="46" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="100.0" y="119.0" font-size="12.5" fill="#334155" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">#category · change</text>
+<rect x="210" y="92" width="170" height="46" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="295.0" y="119.0" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">render</text>
+<line x1="182" y1="115" x2="206" y2="115" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<rect x="20" y="154" width="160" height="46" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="100.0" y="181.0" font-size="12.5" fill="#334155" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">#sort · change</text>
+<rect x="210" y="154" width="170" height="46" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="295.0" y="181.0" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">render</text>
+<line x1="182" y1="177" x2="206" y2="177" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<rect x="20" y="216" width="160" height="46" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="100.0" y="243.0" font-size="12.5" fill="#334155" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">#list · click</text>
+<rect x="210" y="216" width="170" height="46" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="295.0" y="243.0" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">장바구니 (위임)</text>
+<line x1="182" y1="239" x2="206" y2="239" stroke="#64748B" stroke-width="1.8" marker-end="url(#m-gray)"/>
+<text x="20" y="20" font-size="12" fill="#64748B" font-weight="800" text-anchor="start" style="white-space:pre">이벤트</text>
+<text x="210" y="20" font-size="12" fill="#64748B" font-weight="800" text-anchor="start" style="white-space:pre">콜백</text>
+<path d="M382,53 C410,53 410,120 432,120" fill="none" stroke="#B45309" stroke-width="1.8" marker-end="url(#m-amber)"/>
+<path d="M382,115 L432,125" fill="none" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<path d="M382,177 C410,177 410,132 432,132" fill="none" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="436" y="20" width="504" height="210" rx="12" fill="#fff" stroke="#2563EB" stroke-width="1.8"/>
+<text x="452" y="42" font-size="13" fill="#1D4ED8" font-weight="800" text-anchor="start" style="white-space:pre">render() — 상태를 읽어 화면을 통째로 다시 그린다</text>
+<rect x="452" y="58" width="78" height="52" rx="10" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.6"/>
+<text x="491.0" y="80.5" font-size="12.5" fill="#334155" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">products</text>
+<text x="491.0" y="96.5" font-size="10" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">8개</text>
+<line x1="531" y1="84" x2="541" y2="84" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="542" y="58" width="70" height="52" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="577.0" y="80.5" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.filter</text>
+<text x="577.0" y="96.5" font-size="10" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">검색어</text>
+<line x1="613" y1="84" x2="623" y2="84" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="624" y="58" width="70" height="52" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="659.0" y="80.5" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.filter</text>
+<text x="659.0" y="96.5" font-size="10" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">카테고리</text>
+<line x1="695" y1="84" x2="705" y2="84" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="706" y="58" width="90" height="52" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="751.0" y="80.5" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.sort</text>
+<text x="751.0" y="96.5" font-size="10" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">SORTERS[key]</text>
+<line x1="797" y1="84" x2="807" y2="84" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/>
+<rect x="808" y="58" width="82" height="52" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="849.0" y="80.5" font-size="12.5" fill="#6D28D9" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">.map</text>
+<text x="849.0" y="96.5" font-size="10" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">HTML 문자열</text>
+<text x="452" y="134" font-size="11" fill="#64748B" font-weight="600" text-anchor="start" style="white-space:pre">getVisibleProducts()  ·  계산만 하는 함수</text>
+<rect x="452" y="146" width="220" height="66" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="562.0" y="175.41" font-size="13" fill="#067647" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">#list.innerHTML</text>
+<text x="562.0" y="191.91" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">상품 카드 목록</text>
+<rect x="700" y="146" width="224" height="66" rx="10" fill="#ECFDF3" stroke="#86EFAC" stroke-width="1.6"/>
+<text x="812.0" y="175.41" font-size="13" fill="#067647" font-weight="700" text-anchor="middle" font-family="Consolas, 'D2Coding', monospace" style="white-space:pre">#summary</text>
+<text x="812.0" y="191.91" font-size="10.5" fill="#64748B" font-weight="500" text-anchor="middle" style="white-space:pre">reduce → 평균 가격</text>
+<line x1="838" y1="112" x2="600" y2="142" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<line x1="800" y1="112" x2="812" y2="142" stroke="#067647" stroke-width="1.8" marker-end="url(#m-green)"/>
+<rect x="436" y="246" width="504" height="40" rx="10" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.6"/>
+<text x="688.0" y="269.84" font-size="12" fill="#6D28D9" font-weight="700" text-anchor="middle" style="white-space:pre">장바구니 : dataset.id → products.find → cart.push → reduce 합계</text>
+<path d="M382,239 C405,239 410,266 432,266" fill="none" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#m-pur)"/></svg></div>
+  
+<div class="demo" id="db-demo">
+  <div class="demo-head"><b>debounce 체험 — 300ms 동안 입력이 없을 때만 render</b><span class="btns"><button id="db-clear">지우기</button></span></div>
+  <input id="db-input" placeholder="여기에 빠르게 '기계식 키보드' 를 입력해 보세요" autocomplete="off">
+  <div class="lanes">
+    <div class="lane"><span class="lane-l">input 이벤트</span><div class="track" id="db-in"></div><span class="cnt" id="db-in-c">0회</span></div>
+    <div class="lane"><span class="lane-l">render (debounce)</span><div class="track" id="db-out"></div><span class="cnt" id="db-out-c">0회</span></div>
+  </div>
+  <p class="demo-note">막대 한 칸 = 최근 6초. 입력할 때마다 예약이 취소되고, 손을 멈춘 뒤 0.3초가 지나야 render 가 1번 실행됩니다.</p>
+</div>
+  <div class="cols">
+    <pre class="code">function debounce(fn, delay) {
+    let timer;                                   // 클로저가 기억
+    return function (...args) {
+        clearTimeout(timer);                     // 직전 예약 취소
+        timer = setTimeout(() =&gt; fn(...args), delay);
+    };
+}
+$('search').addEventListener('input', debounce(render, 300));</pre>
+    <div class="points"><b>핵심 포인트</b><ul><li>debounce 는 함수를 받아 "새 함수"를 돌려주는 고차 함수</li><li>어떤 이벤트든 상태가 바뀌면 render() 하나만 부르면 된다</li><li>아래 입력창에 빠르게 타이핑해 input 과 render 횟수를 비교</li></ul></div>
+  </div>
+</section>
+
+</div>
+<script>
+// ── 05 reduce 단계별 ─────────────────────────────
+(function () {
+  const orders = [
+    { product: '아메리카노', category: '커피', price: 4500, qty: 3 },
+    { product: '카페라떼', category: '커피', price: 5000, qty: 2 },
+    { product: '치즈케이크', category: '디저트', price: 6500, qty: 1 },
+    { product: '아메리카노', category: '커피', price: 4500, qty: 2 },
+    { product: '마카롱', category: '디저트', price: 2500, qty: 4 },
+    { product: '레몬에이드', category: '음료', price: 5500, qty: 1 }
+  ];
+  const won = n => n.toLocaleString('ko-KR');
+  const fmtObj = o => '{ ' + Object.entries(o).map(([k, v]) => k + ': ' + won(v)).join(', ') + ' }';
+  // 미리 모든 회차 계산
+  const steps = [{ sum: 0, cat: {} }];
+  orders.forEach(o => {
+    const prev = steps[steps.length - 1];
+    const cat = { ...prev.cat };
+    cat[o.category] = (cat[o.category] || 0) + o.price * o.qty;
+    steps.push({ sum: prev.sum + o.price * o.qty, cat, o });
+  });
+  let k = 0;
+  const elO = document.getElementById('r-orders'), body = document.getElementById('r-body'), note = document.getElementById('r-note');
+  function draw() {
+    elO.innerHTML = orders.map((o, i) =>
+      `<div class="ord ${i + 1 < k ? 'done' : ''} ${i + 1 === k ? 'now' : ''}">${o.product}<br><small>${o.category} · ${won(o.price)} × ${o.qty}</small></div>`).join('');
+    let rows = `<tr class="${k === 0 ? 'now' : ''}"><td>초기값</td><td>—</td><td>—</td><td class="acc">0</td><td class="acc"><code>{ }</code></td></tr>`;
+    for (let i = 1; i <= k; i++) {
+      const s = steps[i];
+      rows += `<tr class="${i === k ? 'now' : ''}"><td>${i}회차</td><td>${s.o.product}</td><td>${won(s.o.price * s.o.qty)}</td>` +
+              `<td class="acc">${won(steps[i - 1].sum)} + ${won(s.o.price * s.o.qty)} = ${won(s.sum)}</td><td class="acc"><code>${fmtObj(s.cat)}</code></td></tr>`;
+    }
+    body.innerHTML = rows;
+    note.textContent = k === 0 ? '처음 : reduce 의 두 번째 인자(초기값)가 첫 회차의 누적값이 됩니다.'
+      : k < orders.length ? `${k}회차 : 콜백이 return 한 ${won(steps[k].sum)} 이(가) 다음 회차의 sum 으로 넘어갑니다.`
+      : `끝 : 마지막 회차의 return 값이 reduce 전체의 결과 → 총 매출 ${won(steps[k].sum)}원`;
+  }
+  document.getElementById('reduce-demo').addEventListener('click', e => {
+    const a = e.target.dataset.r;
+    if (!a) return;
+    if (a === 'next') k = Math.min(k + 1, orders.length);
+    if (a === 'prev') k = Math.max(k - 1, 0);
+    if (a === 'reset') k = 0;
+    draw();
+  });
+  draw();
+})();
+
+// ── 09 이벤트 루프 단계별 ─────────────────────────
+(function () {
+  const code = ["console.log('A');", "setTimeout(() => console.log('B'), 0);", "console.log('C');", "// 스크립트 끝"];
+  const S = [
+    { line: -1, stack: [], api: [], queue: [], out: [], note: '시작 전 : 위에서부터 한 줄씩 콜 스택에서 실행됩니다.' },
+    { line: 0, stack: ["console.log('A')"], api: [], queue: [], out: ['A'], note: "console.log('A') 실행 → A 출력" },
+    { line: 1, stack: ['setTimeout(cb, 0)'], api: ['타이머 0ms → cb'], queue: [], out: ['A'], note: 'setTimeout 은 콜백(cb)을 브라우저 타이머에 맡기고 바로 끝납니다. cb 는 아직 실행되지 않음!' },
+    { line: 2, stack: ["console.log('C')"], api: [], queue: ['cb  (B 출력)'], out: ['A', 'C'], note: '0ms 가 지나 cb 는 대기열로 이동했지만, 콜 스택이 비어 있지 않아 기다립니다. 그동안 C 출력' },
+    { line: 3, stack: [], api: [], queue: ['cb  (B 출력)'], out: ['A', 'C'], note: '스크립트가 끝나 콜 스택이 비었습니다. 이제 이벤트 루프가 대기열을 확인합니다.' },
+    { line: -1, stack: ["cb → console.log('B')"], api: [], queue: [], out: ['A', 'C', 'B'], note: '이벤트 루프가 대기열의 cb 를 콜 스택으로 옮겨 실행 → B 출력. 결과 : A → C → B' }
+  ];
+  let k = 0;
+  const $ = id => document.getElementById(id);
+  const chips = (arr, cls) => arr.map(t => `<div class="chip ${cls}">${t}</div>`).join('');
+  function draw() {
+    const s = S[k];
+    $('l-code').innerHTML = code.map((c, i) => i === s.line ? `<span class="hl">${c}</span>` : c).join('\n');
+    $('l-stack').innerHTML = chips(s.stack, 'b');
+    $('l-api').innerHTML = chips(s.api, 'a');
+    $('l-queue').innerHTML = chips(s.queue, '');
+    $('l-console').innerHTML = s.out.map(t => `<div>${t}</div>`).join('');
+    $('l-note').textContent = `${k} / ${S.length - 1} 단계 — ${s.note}`;
+  }
+  document.getElementById('loop-demo').addEventListener('click', e => {
+    const a = e.target.dataset.l;
+    if (!a) return;
+    if (a === 'next') k = Math.min(k + 1, S.length - 1);
+    if (a === 'prev') k = Math.max(k - 1, 0);
+    if (a === 'reset') k = 0;
+    draw();
+  });
+  draw();
+})();
+
+// ── 10 debounce 체험 ─────────────────────────────
+(function () {
+  const WINDOW = 6000;
+  const input = document.getElementById('db-input');
+  const tin = document.getElementById('db-in'), tout = document.getElementById('db-out');
+  let ins = [], outs = [], nIn = 0, nOut = 0;
+  function debounce(fn, delay) {
+    let timer;
+    return function (...args) { clearTimeout(timer); timer = setTimeout(() => fn(...args), delay); };
+  }
+  const render = debounce(() => { outs.push(performance.now()); nOut++; paint(); }, 300);
+  input.addEventListener('input', () => { ins.push(performance.now()); nIn++; render(); paint(); });
+  document.getElementById('db-clear').addEventListener('click', () => { ins = []; outs = []; nIn = 0; nOut = 0; input.value = ''; paint(); });
+  function paint() {
+    const now = performance.now();
+    const pos = t => (100 - (now - t) / WINDOW * 100);
+    ins = ins.filter(t => now - t < WINDOW); outs = outs.filter(t => now - t < WINDOW);
+    tin.innerHTML = ins.map(t => `<span class="tick" style="left:${pos(t)}%"></span>`).join('');
+    tout.innerHTML = outs.map(t => `<span class="tick r" style="left:${pos(t)}%"></span>`).join('');
+    document.getElementById('db-in-c').textContent = nIn + '회';
+    document.getElementById('db-out-c').textContent = nOut + '회';
+  }
+  setInterval(paint, 100);
+})();
+</script>
+</body>
+</html>
