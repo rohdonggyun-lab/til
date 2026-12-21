@@ -39,6 +39,16 @@
             'made in': '중국',        // 공백 · 특수문자가 있는 키는 따옴표로 감싼다
             stock: 12
         };
+
+        // 동일한 구조로 product1 객체변수에 product 속성과 같은 방식으로 객체를 생성하여 products 배열에 저장하세요
+        const product1 = {
+            name: '모션 데스크',
+            price: 300000,
+            'made in' : '한국',
+            stock: 20   
+        }
+        const products = [product, product1]
+
         const user = {
             name: '김민준',
             address: { city: '서울', zip: '04524' }
@@ -47,33 +57,49 @@
         // TODO 1 : console.log('상품명 : ' + product.name);
         //          console.log('원산지 : ' + product['made in']);   ← 공백이 있는 키는 점 표기법 불가
         // ✏️ 여기에 작성
+        console.log('상품명 :' + product.name)
+        console.log('원산지 :' + product['made in'])
 
         // TODO 2 : const key = 'price';  console.log('가격 : ' + product[key]);
-        // ✏️ 여기에 작성
+        const key = 'price'
+        console.log('가격 :' + product[key])
 
         // TODO 3 : product.price = 25000;  product.color = '검정';
         //          console.log('변경 가격 : ' + product.price + ' / 색상 : ' + product.color);
-        // ✏️ 여기에 작성
+        product.price = 25000 
+        product.color = '검정';
+        console.log('변경 가격 : ' + product.price + ' / 색상 : ' + product.color)
 
         // TODO 4 : delete product.stock;
         //          console.log('stock 있음? ' + ('stock' in product) + ' / product.stock : ' + product.stock);
-        // ✏️ 여기에 작성
+        delete product.stock;
+        console.log('stock 있음? ' + ('stock' in product) + ' / product.stock : ' + product.stock);
 
         // TODO 5 : console.log('속성 개수 : ' + Object.keys(product).length);   ← name · price · made in · color
-        // ✏️ 여기에 작성
+        console.log('stock 있음? ' + ('stock' in product) + ' / product.stock : ' + product.stock);
+
 
         // TODO 6 : console.log('회원 도시 : ' + user.address.city + ' (우편번호 ' + user.address.zip + ')');
-        // ✏️ 여기에 작성
+        console.log('회원 도시 : ' + user.address.city + ' (우편번호 ' + user.address.zip + ')')
 
         // TODO 7 : console.log('회사명 : ' + (user.company?.name ?? '미등록'));
+        console.log('회사명 : ' + (user.company?.name ?? '미등록'));
+        // user.company[name] = '현대경제원연구소';
+        // console.log('회사명 : ' + (user.company?.name ?? '미등록'));
+        
+        
         //          (먼저 user.company.name 으로 실행해 어떤 오류가 나는지 확인해 본 뒤 고친다)
-        // ✏️ 여기에 작성
+        // console.log(user.company['name'])
+        // console.log(user.company.name)
+
 
         // 🤔 생각해 보기
         //   1) product.made in 이라고 쓰면 어떤 일이 생길까?
         //   2) 재고가 0 일 때 product.stock || '정보 없음' 과 product.stock ?? '정보 없음' 의 결과는 각각?
         // ✏️ 1) 
+        console.log(product.stock || '정보없음')
         // ✏️ 2) 
+        console.log(product.stock ?? '정보없음')
     </script>
 </head>
 <body>

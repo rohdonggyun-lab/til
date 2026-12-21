@@ -43,11 +43,15 @@
 
         // TODO 1 : const res = JSON.parse(responseText);   const orders = res.data.orders;
         //          console.log('응답 상태 : ' + res.status + ' · 주문 ' + orders.length + '건');
-        // ✏️ 여기에 작성
+        const res = JSON.parse(responseText)
+        const orders = res.data.orders
+        console.log('응답 상태 : ' + res.status + ' · 주문 ' + orders.length + '건')
 
         // TODO 2 : const cityOf = o => o.user.address?.city ?? '주소 미등록';
         //          orders.forEach(o => console.log(o.id + '번 ' + o.user.name + ' · ' + cityOf(o)));
-        // ✏️ 여기에 작성
+        const cityOf = o => o.user.address?.city ?? '주소 미등록';
+        orders.forEach(o => console.log(o.id + '번 ' + o.user.name + ' · ' + cityOf(o)));
+
 
         // TODO 3 : const rows = orders.map(o => {
         //              const 금액 = o.items.reduce((s, it) => s + it.price * it.qty, 0);
@@ -55,7 +59,14 @@
         //              return { 주문번호: o.id, 고객: o.user.name, 상품수: 수량 합계 + '개', 금액, 할인, 결제: 금액 - 할인 };
         //          });
         //          console.table(rows);
-        // ✏️ 여기에 작성
+        const rows = orders.map(o=> {
+            const 금액 = o.items.reduce((s, it) => s + it.price * it.qty, 0);
+            const 할인 = Math.round(금액 * (o.coupon?.rate ?? 0));
+            const 수량 = o.items.reduce((s,it) => s + it.qty, 0)
+            return { 주문번호: o.id, 고객: o.user.name, 상품수: 수량 + '개', 금액, 할인, 결제: 금액 - 할인 };
+
+        })
+        console.log(rows)
 
         // TODO 4 : const byCity = orders.reduce((acc, o, i) => {
         //              const city = cityOf(o);
@@ -63,22 +74,34 @@
         //              return acc;
         //          }, {});
         //          console.log('도시별 결제 : ' + JSON.stringify(byCity));
-        // ✏️ 여기에 작성
+        const byCity = orders.reduce((acc, o, i) => {
+            const city = cityOf(o);
+            acc[city] = (acc[city] || 0) + rows[i].결제;
+            return acc;
+        }, {})
+        console.log('도시별 결제 : ' + JSON.stringify(byCity));
+
 
         // TODO 5 : const payload = { count: rows.length, total: rows.reduce((s, r) => s + r.결제, 0) };
         //          console.log('전송 데이터 : ' + JSON.stringify(payload));
-        // ✏️ 여기에 작성
+        const payload = { count: rows.length, total: rows.reduce((s, r) => s + r.결제, 0) };
+        console.log('전송 데이터 : ' + JSON.stringify(payload));
 
         // TODO 6 : const withDate = { at: new Date('2026-12-15T00:00:00Z'), memo: undefined };
         //          const copied = JSON.parse(JSON.stringify(withDate));
         //          console.log('JSON 복사 후 at : ' + typeof copied.at + ' / memo 있음? ' + ('memo' in copied));
-        // ✏️ 여기에 작성
+        const withDate = { at: new Date('2026-12-15T00:00:00Z'), memo: undefined };
+        const copied = JSON.parse(JSON.stringify(withDate));
+        const cloned = structuredClone(withDate)
+        console.log(cloned.at instanceof Date)
+        console.log('memo' in cloned)
+        console.log('JSON 복사 후 at : ' + typeof copied.at + ' / memo 있음? ' + ('memo' in copied));
 
         // 🤔 생각해 보기
         //   1) 서버가 실수로 잘린 문자열 '{"status":"ok"' 을 보냈다면 JSON.parse 에서 어떤 일이 생길까? 어떻게 대비할까?
         //   2) 화면용 데이터(rows)를 따로 만들지 않고 orders 를 그대로 화면에 그리면 어떤 불편이 있을까?
-        // ✏️ 1) 
-        // ✏️ 2) 
+        // ✏️ 1) JSON.parse가 에러를 던지고 프로그램이 멈춥니다. 잘린 문자열은 올바른 JSON이 아니라서 syntax에러가 발생하고, 처리하지 않으면 그 아래 코드가 실행되지 않습니다.
+        // ✏️ 2) 계산과 구조 확인을 화면 코드가 매번 떠안게 됩니다.
     </script>
 </head>
 <body>

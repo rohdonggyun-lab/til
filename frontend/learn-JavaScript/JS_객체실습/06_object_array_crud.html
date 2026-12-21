@@ -44,20 +44,33 @@
         //          if (members.some(m => m.email === email)) { console.log('추가 실패 : …'); return null; }
         //          const member = { id: nextId++, name, email, active: true };
         //          members = [...members, member];   return member;
-        // ✏️ 여기에 작성
+        function addMember(name, email){
+        if (members.some(m => m.email === email)) {console.log('추가 실패 : ...'); return null;}
+        const member = { id: nextId++, name, email, active: true };
+        members = [...members, member];   return member;}
 
         // TODO 2 : function findMember(id) — return members.find(m => m.id === id) ?? null;
-        // ✏️ 여기에 작성
+        function findMember(id) {
+            return member.find(m => m.id === id) ?? null;
+        }
 
         // TODO 3 : function updateMember(id, changes)
         //          members = members.map(m => (m.id === id ? { ...m, ...changes } : m));
         //          return findMember(id);
-        // ✏️ 여기에 작성
+        function updateMember(id, changes){
+            members = members.map(m => (m.id ===id) ? {...m, ...changes} : m)
+            return findMember(id)
+        }
+
+
 
         // TODO 4 : function deleteMember(id)
         //          const before = members.length;  members = members.filter(m => m.id !== id);
         //          return members.length !== before;
-        // ✏️ 여기에 작성
+        function deleteMember(id){
+            const before = members.length; members = members.filter(m=>m.id !== id)
+            return members.length !== before
+        }
 
         // TODO 5 : [실행]
         //          ① const added = addMember('최하은', 'haeun@test.com');  → '추가 : 4번 최하은'
@@ -70,7 +83,16 @@
         //          ⑥ '조회 4번 : ' + findMember(4).name + ' / 조회 2번 : ' + findMember(2)
         //          ⑦ 활성 회원 : members.filter(m => m.active) → '활성 회원 3명 : 이름, 이름, 이름'
         //          ⑧ console.table(members);
-        // ✏️ 여기에 작성
+        console.log(members)
+        addMember('최하은', 'choi@email.com')
+        console.log(members)
+        const before = members
+        const updated = updateMember(3, {name: '박도윤', activate: true})
+        console.log('수정 전 배열의 3번 이름: ' + before.find(m => m.id ===3).name)
+
+
+
+
 
         // 🤔 생각해 보기
         //   1) 회원을 삭제한 뒤 새 회원을 추가하면 id 는 2 가 될까 5 가 될까? 어느 쪽이 안전할까?

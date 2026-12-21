@@ -35,33 +35,69 @@
         const user = { name: '김민준', address: { city: '서울' } };
 
         // TODO 1 : let a = 10;  let b = a;  b = 20;  console.log('a = ' + a + ', b = ' + b);
-        // ✏️ 여기에 작성
+        let a = 10
+        let b = a
+        console.log('a = ' + a + ', b = ' + b)
+        b = 20
+        console.log('a = ' + a + ', b = ' + b)
+
 
         // TODO 2 : const p1 = { name: '마우스', price: 29000 };  const p2 = p1;  p2.price = 0;
         //          console.log('p1.price = ' + p1.price);  console.log('p1 === p2 : ' + (p1 === p2));
-        // ✏️ 여기에 작성
+        const p1 = { name: '마우스', price: 29000 }
+        const p2 = p1
+        console.log(p1 === p2)
+        console.log(p1.price)
+        p2.price = 0
+        console.log(p1.price)
+        console.log(p2.price)
+        
 
         // TODO 3 : console.log('{x:1} === {x:1} : ' + ({ x: 1 } === { x: 1 }));
-        // ✏️ 여기에 작성
+        const p3 = {x:1}
+        const p4 = {x:1}
+        console.log(p3.x === p4.x)
+        console.log(p3 == p4)
+        console.log(p3.x == p4.x)
+        
+        console.log('p3 === p4: ', + {x: 1} === {x: 1})
 
         // TODO 4 : const copy = { ...user };  copy.name = '이서연';  copy.address.city = '부산';
         //          console.log('user.name = ' + user.name + ' / user.address.city = ' + user.address.city);
-        // ✏️ 여기에 작성
+
+        const copy = {...user, address: {...user.address}}
+        console.log(copy)
+        console.log(user)
+        copy.name = '이서연';  
+        copy.address.city = '부산';
+        console.log('user.name = ' + user.name + ' / user.address.city = ' + user.address.city);
+
 
         // TODO 5 : const deep = structuredClone(user);  deep.address.city = '대구';
         //          console.log('user.address.city = ' + user.address.city + ' / deep.address.city = ' + deep.address.city);
-        // ✏️ 여기에 작성
+        const deep = structuredClone(user)
+        deep.name = '노동균'
+        console.log(deep.name)
+        deep.address.city = '대구'
+        console.log(JSON.stringify(deep))
+
+
 
         // TODO 6 : const settings = { volume: 5 };  settings.volume = 8;  → 'settings.volume = 8'
         //          const config = Object.freeze({ theme: 'dark' });  config.theme = 'light';
         //          console.log('config.theme = ' + config.theme + ' (frozen: ' + Object.isFrozen(config) + ')');
-        // ✏️ 여기에 작성
+        const settings = { volume: 5 };  
+        console.log(settings.volume)
+        settings.volume = 8;  
+        console.log(settings.volume)
+        const config = Object.freeze({ theme: 'dark' });  config.theme = 'light';
+        console.log('config.theme = ' + config.theme + ' (frozen: ' + Object.isFrozen(config) + ')');
 
         // 🤔 생각해 보기
         //   1) 함수에 객체를 넘기고 함수 안에서 속성을 바꾸면 함수 밖의 객체도 바뀔까? 왜 그럴까?
+        // ✏️ 1) 함수에 객체를 넘기면 객체가 복사되는 게 아니라 주소가 매개변수로 복사되기 때문입니다. 그래서 함수 안의 매개변수와 밖의 변수가 같은 객체를 가리키고, 안에서 속성을 바꾸면 밖의 객체도 바뀝니다.
         //   2) 장바구니 상태를 바꿀 때 "원본을 고치지 않고 새 객체를 만든다(불변 업데이트)" 는 방식이 왜 실무에서 권장될까?
-        // ✏️ 1) 
-        // ✏️ 2) 
+        // ✏️ 2) 원본을 고치면 "누가 언제 바꾸었는지" 추적이 어려워지기 때문입니다. 같은 객체를 여러 곳에서 쓰고 있으면, 한 곳에서 고친 게 다른 곳 화면과 계산을 어긋 나게 만들기 때문에 새 객체를 만들어 각각의 독립성을 유지시킵니다.
     </script>
 </head>
 <body>

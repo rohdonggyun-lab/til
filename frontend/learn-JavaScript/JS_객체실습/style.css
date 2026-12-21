@@ -1,0 +1,11 @@
+        body { font-family: 'Malgun Gothic', sans-serif; max-width: 720px; margin: 30px auto; color: #222; }
+        form, .tools { display: flex; gap: 8px; margin-bottom: 10px; }
+        input { padding: 6px 10px; }
+        form input { flex: 1; }
+        #stats { font-weight: bold; }
+        #message { min-height: 22px; color: #1d4f91; }
+        #book-list { list-style: none; padding: 0; }
+        #book-list li { display: flex; align-items: center; gap: 10px; border: 1px solid #ddd; border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; }
+        #book-list .info { flex: 1; }
+        #book-list .author { color: #777; font-size: 13px; }
+        #book-list .borrowed { color: #b42318; font-size: 13px; }

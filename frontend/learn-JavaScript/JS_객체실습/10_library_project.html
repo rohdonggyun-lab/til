@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <title>객체 10 · 종합 프로젝트 도서 대출 관리</title>
+    <head>
+        <meta charset="UTF-8">
+        <title>객체 10 · 종합 프로젝트 도서 대출 관리</title>
     <!--
     =====================================================================
      [객체 10] 종합 프로젝트 — 도서 대출 관리 (class · 객체 배열 · JSON · localStorage · DOM)  ★★★★★
@@ -42,20 +42,9 @@
         · '클린 코드' [반납] → '반납 완료 : 클린 코드'
     =====================================================================
     -->
-    <style>
-        body { font-family: 'Malgun Gothic', sans-serif; max-width: 720px; margin: 30px auto; color: #222; }
-        form, .tools { display: flex; gap: 8px; margin-bottom: 10px; }
-        input { padding: 6px 10px; }
-        form input { flex: 1; }
-        #stats { font-weight: bold; }
-        #message { min-height: 22px; color: #1d4f91; }
-        #book-list { list-style: none; padding: 0; }
-        #book-list li { display: flex; align-items: center; gap: 10px; border: 1px solid #ddd; border-radius: 6px; padding: 8px 12px; margin-bottom: 6px; }
-        #book-list .info { flex: 1; }
-        #book-list .author { color: #777; font-size: 13px; }
-        #book-list .borrowed { color: #b42318; font-size: 13px; }
-    </style>
-</head>
+        <link rel="stylesheet" href="style.css">
+        <script src="libary.js" defer></script>
+    </head>
 <body>
     <h1>도서 대출 관리</h1>
     <form id="book-form">
@@ -71,48 +60,5 @@
     <p id="stats"></p>
     <p id="message"></p>
     <ul id="book-list"></ul>
-
-    <script>
-        const STORAGE_KEY = 'library-books';
-        const SEED = [
-            { id: 1, title: '모던 자바스크립트 Deep Dive', author: '이웅모' },
-            { id: 2, title: '자바스크립트 완벽 가이드', author: '데이비드 플래너건' },
-            { id: 3, title: '클린 코드', author: '로버트 C. 마틴' },
-            { id: 4, title: '리팩터링 2판', author: '마틴 파울러' }
-        ];
-        const $ = id => document.getElementById(id);
-
-        // TODO 1 : class Book
-        //          constructor({ id, title, author, borrower = null }) { this.id = id; … }
-        //          get isBorrowed() { return this.borrower !== null; }
-        // ✏️ 여기에 작성
-
-        // TODO 2 : class Library — constructor · load · save · add · borrow · giveBack · search · get stats · reset
-        // ✏️ 여기에 작성
-
-        // TODO 3 : const library = new Library(STORAGE_KEY);
-        //          function render() { … } — library.search($('keyword').value) 를 map 으로 li HTML 로 → #book-list
-        //          대출 가능 : <button data-action="borrow" data-id="${book.id}">대출</button>
-        //          대출 중   : <span class="borrowed">대출 중 (이름)</span> <button data-action="return" data-id="${book.id}">반납</button>
-        //          const { total, borrowed, available } = library.stats;  → #stats
-        //          function show(message) { $('message').textContent = message; render(); }   ← 결과 문구 표시 + 다시 그리기
-        // ✏️ 여기에 작성
-
-        // TODO 4 : 이벤트 연결
-        //          $('book-form') submit : preventDefault → show(library.add(제목, 저자)) → 성공이면 입력창 비우기
-        //          $('keyword') input    : render()
-        //          $('book-list') click  : const { action, id } = e.target.dataset;  action 이 없으면 return
-        //                                  borrow → show(library.borrow(Number(id), $('borrower').value))
-        //                                  return → show(library.giveBack(Number(id)))
-        //          $('reset') click      : show(library.reset())
-        //          마지막에 render();
-        // ✏️ 여기에 작성
-
-        // 🤔 생각해 보기
-        //   1) load() 에서 new Book(…) 으로 복원하지 않고 JSON 에서 꺼낸 객체를 그대로 쓰면 어디가 고장 날까?
-        //   2) 대출 기한(빌린 날짜 + 14일)과 연체 표시를 추가하려면 Book · Library · render 중 어디를 고쳐야 할까?
-        // ✏️ 1) 
-        // ✏️ 2) 
-    </script>
 </body>
 </html>
