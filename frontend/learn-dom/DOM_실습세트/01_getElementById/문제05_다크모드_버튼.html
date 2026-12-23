@@ -19,7 +19,20 @@
     </div>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const container = document.getElementById('container')
+      const btn = document.getElementById('darkModeBtn')
+      let isDark = false
+      btn.addEventListener('click', ()=>{
+        if(isDark){
+          container.style.backgroundColor = 'white'
+          container.style.color = 'black'
+          isDark = false
+        } else {
+          container.style.backgroundColor = 'black'
+          container.style.color = 'white'
+          isDark = true
+        }
+      })
     </script>
   </body>
 </html>

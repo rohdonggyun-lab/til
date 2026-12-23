@@ -17,7 +17,11 @@
     <p id="result">기다리는 중...</p>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const btn = document.getElementById('myBtn')
+      const result = document.getElementById('result')
+      btn.addEventListener('click', ()=>{
+        result.innerText = '클릭 되었습니다.'
+      })
     </script>
   </body>
 </html>

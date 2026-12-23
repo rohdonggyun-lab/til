@@ -11,6 +11,11 @@
 
       브라우저로 열고 F12 → Console 탭에서 결과를 확인합니다.
     -->
+      <style>
+        .highlight:hover {
+          background-color: yellow;
+        }
+      </style>
   </head>
   <body>
     <span class="highlight">JavaScript</span>
@@ -18,7 +23,18 @@
     <span class="highlight">HTML</span>
 
     <script>
-      // 여기에 코드를 작성하세요
+     const highlights = document.getElementsByClassName('highlight');
+     for(let i = 0; i < highlights.length; i++){
+
+      highlights[i].addEventListener('mouseover',()=>{
+          highlights[i].style.backgroundColor= 'yellow';
+        });
+
+      highlights[i].addEventListener('mouseout',()=>{
+          highlights[i].style.backgroundColor= '';
+        });
+
+     };
     </script>
   </body>
 </html>

@@ -18,7 +18,12 @@
     <div class="box">3</div>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const box = document.querySelectorAll('box').forEach(
+        (box) => {
+          box.style.border = '2px solid red'
+        }
+      )
+
     </script>
   </body>
 </html>

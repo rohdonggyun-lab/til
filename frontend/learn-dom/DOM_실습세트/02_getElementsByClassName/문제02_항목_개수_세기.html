@@ -11,6 +11,11 @@
 
       브라우저로 열고 F12 → Console 탭에서 결과를 확인합니다.
     -->
+      <style>
+        .item.redcolor{
+          color:red
+        }
+      </style>
   </head>
   <body>
     <p class="item">항목 1</p>
@@ -18,7 +23,11 @@
     <p class="item">항목 3</p>
 
     <script>
-      // 여기에 코드를 작성하세요
+      document.querySelectorAll('.item').forEach(
+        (item)=>{
+          item.classList.add('redcolor')
+        }
+      )
     </script>
   </body>
 </html>

@@ -18,7 +18,12 @@
     <p>Cherry</p>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const ps = document.querySelectorAll('p')
+      ps.forEach(
+        (p, index) => {
+          p.innerText = `${index+1}.${p.index}`
+        }
+      )
     </script>
   </body>
 </html>

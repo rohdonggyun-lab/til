@@ -16,7 +16,14 @@
     <h2>존재하지 않는 요소 테스트</h2>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const target = document.querySelector(".none")
+      if(target !== null){
+        target.style.color = 'blue'
+      } else {
+        console.log('선택실패: 해당 요소가 없습니다.')
+      }
+
     </script>
   </body>
 </html>
+

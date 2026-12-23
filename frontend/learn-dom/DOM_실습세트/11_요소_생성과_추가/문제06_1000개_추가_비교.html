@@ -22,10 +22,14 @@
       const menu = document.getElementById("menu");
 
       // 방법 1: 반복문에서 appendChild() 로 바로 붙이기
-
+      for (let i = 1; i<=1000; i++){
+        const li = document.createElement('li')
+        li.textContent = `Item ${i}`
+        menu.append(li)
+      }
 
       // 방법 2: DocumentFragment 에 모은 뒤 한 번에 붙이기
-
+      const menu = document.DOCUMENT_FRAGMENT
 
       // 답(두 방법의 차이):
       // 

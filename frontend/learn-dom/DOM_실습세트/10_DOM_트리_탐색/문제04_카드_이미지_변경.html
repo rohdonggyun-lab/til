@@ -23,7 +23,16 @@
     </div>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const buttons = document.querySelectorAll('.card buttons')
+      buttons.forEach(
+        (buttons) => {
+          button.addeventListner('click', () => {
+            const card = button.parentNode
+            const img = card.querySelector('img')
+            img.src = 'new.jpg';
+          })
+        }
+      )
     </script>
   </body>
 </html>

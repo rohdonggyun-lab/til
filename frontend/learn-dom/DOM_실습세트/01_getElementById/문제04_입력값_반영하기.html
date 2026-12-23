@@ -18,7 +18,13 @@
     <h2 id="output">여기에 결과가 나옵니다</h2>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const userInput = document.getElementById('userInput')
+      const submitBtn = document.getElementById('submitBtn')
+      const output = document.getElementById('output')
+
+      submitBtn.addEventListener('click', ()=>{
+        output.innerText = userInput.value
+      })
     </script>
   </body>
 </html>

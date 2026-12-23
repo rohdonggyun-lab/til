@@ -11,6 +11,12 @@
 
       브라우저로 열고 F12 → Console 탭에서 결과를 확인합니다.
     -->
+      <style>
+        .box.active {
+          background-color: rgb(8, 8, 43);
+          color: white;
+        }
+      </style>
   </head>
   <body>
     <div class="box">A</div>
@@ -20,7 +26,14 @@
     <button id="apply">변경</button>
 
     <script>
-      // 여기에 코드를 작성하세요
+     const btn = document.getElementById('apply');
+     const boxes = document.querySelectorAll('.box');
+
+     btn.addEventListener('click',()=>{
+      boxes.forEach(
+        (box)=> box.classList.toggle('active')
+      );
+     });
     </script>
   </body>
 </html>

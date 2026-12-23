@@ -18,7 +18,10 @@
     </ul>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const comments = document.getElementById('comments')
+      const li = document.createElement('li')
+      li.textContent = '새 댓글입니다.'
+      comments.prepend(li)
     </script>
   </body>
 </html>

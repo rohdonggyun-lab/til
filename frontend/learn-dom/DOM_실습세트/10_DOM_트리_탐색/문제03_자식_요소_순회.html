@@ -20,7 +20,23 @@
     </div>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const btn = document.querySelector('button')
+      const children = btn.parentNode.children
+      console.log(btn)
+      for(let el of children){
+        console.log(el.tagName)
+      }
+
+      for(let key of children){
+        console.log(key)
+      }
+      
+      
+      
+      
+      console.log('in 사용')
+      const user = {name: '서유미', major: computer}
+
     </script>
   </body>
 </html>

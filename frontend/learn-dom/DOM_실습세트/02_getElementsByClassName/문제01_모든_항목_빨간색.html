@@ -18,7 +18,10 @@
     <p class="item">항목 3</p>
 
     <script>
-      // 여기에 코드를 작성하세요
+      const items = document.getElementsByClassName('item')
+      for(let i=0;i<items.length;i++){
+        items[i].style.color='blue'
+      }
     </script>
   </body>
 </html>
