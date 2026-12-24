@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>then 체이닝 익히기</title>
+<meta name="claude:search" content="자바스크립트 Promise 와 then 체이닝을 단계별로 배우는 한국어 학습 페이지. 진동벨 그림으로 개념을 보고, 자주 나오는 구조 5개를 따라 쓰고, 영화 예매 문제 6개를 힌트 3단계와 자동 채점으로 푼다. 산호색 화면과 진동벨 그림이 특징인 코딩 연습장, 인터랙티브 튜토리얼.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#1d1110);--ink:light-dark(#231513,#fbeae6);--soft:light-dark(#ffece7,#33201d);--line:light-dark(#e9c9c1,#5a3a34);
+--field:light-dark(#cf3d26,#a8321f);--on:#fff;--deep:light-dark(#231513,#0f0807);--go:light-dark(#1b3fc4,#9db4ff);--goink:light-dark(#fff,#101a3d);--bad:light-dark(#b3200c,#ff9c8a);--mute:light-dark(#6d524c,#c9aaa3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Do Hyeon","IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:28px}h2{font-size:clamp(32px,5vw,44px);outline:0}h3{font-size:22px}
+p{margin:0;max-width:62ch}
+header{background:var(--field);color:var(--on);padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}
+header p{font-weight:700}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr)}
+nav{overflow-x:auto;display:flex;gap:4px;padding:10px max(4vw,16px);background:var(--soft)}
+nav b{display:none}
+nav a{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:22px;color:var(--ink);text-decoration:none;font-size:15px}
+nav a i{width:16px;height:16px;border-radius:50%;border:2px solid var(--mute);flex:none}
+nav a.done i{background:var(--go);border-color:var(--go)}
+nav a[aria-current]{background:var(--deep);color:#fff}
+nav a[aria-current] i{border-color:#fff}
+main{padding:clamp(24px,4vw,48px) max(4vw,16px) 64px;display:grid;gap:24px;max-width:1240px;align-content:start}
+.cols{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+.col{display:grid;gap:18px;align-content:start}
+@media(min-width:1000px){
+ .wrap{grid-template-columns:232px minmax(0,1fr)}
+ nav{flex-direction:column;overflow:visible;padding:28px 16px}
+ nav b{display:block;padding:14px 12px 4px;font-size:14px;color:var(--mute)}
+ nav b:first-child{padding-top:0}
+ .cols{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+}
+pre,textarea,code,.out ul{font-variant-ligatures:none!important}
+pre,textarea{font:14.5px/1.65 "JetBrains Mono","IBM Plex Sans KR",monospace;tab-size:4;margin:0;border-radius:10px}
+pre{background:var(--soft);padding:14px 16px;overflow-x:auto;overflow-wrap:normal;word-break:normal}
+code{font-family:"JetBrains Mono","IBM Plex Sans KR",monospace;font-size:.92em}
+textarea{display:block;width:100%;min-height:230px;padding:14px 16px;font-size:16px;background:var(--bg);color:var(--ink);border:2px solid var(--deep);resize:vertical;white-space:pre;overflow:auto}
+:root[data-theme=dark] textarea{border-color:var(--line)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) textarea{border-color:var(--line)}}
+button{font:700 16px/1.2 "IBM Plex Sans KR",sans-serif;min-height:44px;padding:10px 18px;border-radius:22px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.main{background:var(--go);border-color:var(--go);color:var(--goink)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.small{font-size:14px;color:var(--mute)}
+.stage{background:var(--field);color:var(--on);border-radius:20px;padding:clamp(18px,3vw,36px);display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));align-items:center}
+.stage pre{background:var(--deep);color:#fff}
+.stage :focus-visible{outline-color:#fff}
+.stage button.main{background:#fff;color:#231513;border-color:#fff}
+.pager{width:100%;max-width:310px;justify-self:center;display:block}
+.pager circle.led{fill:#6d4b44}
+.pager text{fill:#fff;text-anchor:middle;font-family:"Do Hyeon","IBM Plex Sans KR",sans-serif}
+.pager.ok .led,.pager.no .led{fill:#fff}.pager.pending .led{fill:#ffd9a0;animation:blink 1.2s infinite}
+.pager.ok .face{fill:#1b3fc4}.pager.no .face{fill:#8d1605}
+@keyframes blink{50%{fill:#6d4b44}}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.steps li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--deep);border-radius:12px;padding:12px 16px;color:#fff}
+.steps li:not(.on){opacity:.72}
+.steps span{background:#fff;color:#231513;border-radius:16px;padding:3px 12px;font-weight:700;font-size:15px}
+.steps li:not(.on) span{visibility:hidden}
+fieldset{border:0;margin:0;padding:22px 0 0;border-top:2px solid var(--line);display:grid;gap:12px}
+legend{float:left;width:100%;font-weight:700;font-size:17px;padding:0}
+legend+*{clear:both}
+.opts button{font-weight:500;border-color:var(--line)}
+.opts .right{background:var(--go);border-color:var(--go);color:var(--goink)}
+.opts .wrong{border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+.hint{display:grid;gap:8px}
+.hint strong{font-size:15px}
+.out{background:var(--soft);border-radius:14px;padding:16px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:16px;align-items:start}
+.out .pager{width:72px}
+.out ul{list-style:none;margin:8px 0 0;padding:0;font:14px/1.7 "JetBrains Mono","IBM Plex Sans KR",monospace}
+.out li span{color:var(--mute);margin-right:10px}
+.out .good{color:var(--go)}.out .poor{color:var(--bad)}
+.foot{border-top:2px solid var(--line);padding-top:20px;justify-content:space-between}
+.sheet{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.sheet section{display:grid;gap:8px;align-content:start}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>then 체이닝 익히기</h1><p id="count" aria-live="polite"></p></header>
+<div class="wrap"><nav id="nav" aria-label="학습 단계"></nav><main id="main"></main></div>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';');
+const LIB = 'const delay = (ms, value) => new Promise(resolve => setTimeout(() => resolve(value), ms));';
+
+const MOVIE = `const movies = { '인터스텔라': 12000, '토이스토리': 9000 };
+const myBooking = { id: 101, user: 'dg', movie: '인터스텔라', seats: 2 };`;
+const SEAT = `const checkSeat = booking => delay(50).then(() => {
+    console.log('[좌석] 확인 : ' + booking.movie + ' ' + booking.seats + '석');
+    const total = movies[booking.movie] * booking.seats;
+    return { ...booking, total };
+});`;
+const PAY = `const payTicket = booking => delay(50).then(() => {
+    console.log('[결제] 승인 : ' + booking.total + '원');
+    return { ...booking, paid: true };
+});
+const issueTicket = booking => delay(50, booking.user + '님 예매 완료 (T-' + booking.id + ')');`;
+const BOOK = `function bookTicket(booking) {
+    return checkSeat(booking).then(payTicket).then(issueTicket);
+}`;
+const MEMBER = `const getMember = name => delay(30, { name, point: 500 });
+const getPointText = member => delay(30, member.name + '님 포인트 : ' + member.point);`;
+const POINT = `function showPoint(name) {
+    return getMember(name).then(getPointText);
+}`;
+const SEND = `function sendTicket(booking) {
+    return delay(30, booking).then(b => {
+        return delay(30, '문자 발송 : T-' + b.id);
+    });
+}`;
+
+// 개념 : asks = [질문, 코드, 보기, 정답 번호, 설명]
+// 구조·문제 : tests = [실행할 코드, 기대값 코드, 최소 ms], logs = 나와야 하는 출력
+const STEPS = [
+{ id:'concept-1', group:'개념', name:'진동벨', title:'Promise 는 카페 진동벨이다', demo:'bell',
+  text:'주문하면 커피 대신 진동벨을 먼저 받습니다. 커피(값)는 나중에 오고, 벨이 울리면 then 이 그 값을 받습니다. 두 버튼을 모두 눌러 보세요.',
+  asks:[
+   ['주문한 직후, 아직 커피가 나오지 않았을 때의 상태는?', '', ['pending','fulfilled','rejected'], 0, '결과가 정해지기 전은 pending(대기)입니다.'],
+   ['v 에는 무엇이 들어 있을까요?', "const v = setTimeout(() => '커피', 100);\nconsole.log(v);", ["'커피'",'타이머 (커피가 아님)'], 1, 'setTimeout 은 결과를 돌려주지 않습니다. 그래서 Promise 를 먼저 return 하고, 값은 나중에 then 으로 꺼냅니다.'],
+   ['값을 넣어 벨을 울리는 함수는?', "new Promise(____ => setTimeout(() => ____('커피'), 100));", ['then','resolve','return'], 1, 'resolve(값)을 부르면 fulfilled 가 되고 then 이 그 값을 받습니다.']]},
+{ id:'concept-2', group:'개념', name:'return 규칙', title:'다음 then 이 받는 값은 return 이 정한다', demo:'rail',
+  text:'then 은 항상 새 Promise 를 돌려주므로 점으로 계속 이을 수 있습니다. 값이 한 칸씩 어떻게 넘어가는지 보세요.',
+  asks:[
+   ['출력되는 값은?', 'Promise.resolve(3)\n    .then(v => v * 2)\n    .then(v => console.log(v));', ['3','6','undefined'], 1, '일반 값을 return 하면 다음 then 이 그 값을 받습니다.'],
+   ['출력되는 값은?', 'Promise.resolve(3)\n    .then(v => delay(100, v * 2))\n    .then(v => console.log(v));', ['Promise 객체','6 (100ms 뒤)','undefined'], 1, 'Promise 를 return 하면 끝날 때까지 기다린 뒤, 안에 든 값만 꺼내 넘겨 줍니다.'],
+   ['출력되는 값은?', 'Promise.resolve(3)\n    .then(v => { delay(100, v * 2); })\n    .then(v => console.log(v));', ['6','undefined (기다리지 않음)','3'], 1, 'return 이 없으면 undefined 가 넘어가고, 안쪽 delay 를 기다려 주지도 않습니다. 가장 흔한 실수입니다.']]},
+{ id:'concept-3', group:'개념', name:'함수 넘기기', title:'then 에는 실행 결과가 아니라 함수를 넘긴다',
+  text:'괄호를 붙이면 "지금 실행", 이름만 쓰면 "나중에 실행해 줘"입니다. 화살표 함수의 중괄호도 함께 살펴봅니다.',
+  code:".then(pay)                앞의 값이 pay 의 인자로 들어간다\n.then(() => pay(order))   인자를 내가 정한다\n.then(pay(order))         잘못된 코드. 앞 단계를 기다리지 않는다",
+  asks:[
+   ['undefined 가 넘어가는 것은?', '', ['x => x + 1','x => { return x + 1; }','x => { x + 1; }'], 2, '중괄호가 있으면 return 을 직접 써야 합니다. 중괄호가 없으면 자동으로 return 됩니다.'],
+   ['checkStock 이 끝난 뒤 그 결과를 pay 에 넘기려면?', 'checkStock(order).then(____)', ['pay()','pay','pay(order)'], 1, '함수 이름만 넘기면, 앞 단계의 결과가 pay 의 첫 번째 인자로 들어갑니다.'],
+   ["앞 단계가 끝난 뒤 greet('dg') 를 실행하려면?", 'openShop().then(____)', ["greet('dg')","() => greet('dg')",'greet'], 1, '내가 정한 인자가 필요하면 화살표 함수로 감쌉니다.']]},
+
+{ id:'shape-1', group:'구조 외우기', name:'기다렸다 주기', title:'기다렸다가 값을 주는 함수',
+  read:'Promise 를 만들어 돌려준다. ms 뒤에 resolve 로 value 를 넣는다.',
+  shape:'const 이름 = (ms, value) =>\n    new Promise(resolve => setTimeout(() => resolve(value), ms));',
+  task:'delay 와 똑같이 동작하는 wait 를 만드세요. delay 는 쓰지 말고 new Promise 로 작성합니다.',
+  start:'const wait = (ms, value) => {\n    // 여기에 작성\n};', given:'', tests:[["wait(50, '도착')","'도착'",45]]},
+{ id:'shape-2', group:'구조 외우기', name:'일하고 넘기기', title:'기다린 뒤 일하고, 정보를 붙여 넘기는 함수',
+  read:'기다린 다음, 일하고, 원래 정보에 새 정보를 붙여 넘긴다.',
+  shape:'const 이름 = 입력 => delay(100).then(() => {\n    할일;\n    return { ...입력, 새속성: 값 };\n});',
+  task:'30ms 뒤 menu 에 price: 4500 을 추가한 새 객체를 넘기세요. 할 일은 없어도 됩니다.',
+  start:'const addPrice = menu => {\n    // 여기에 작성\n};', given:LIB, tests:[["addPrice({ name: '라떼' })","{ name: '라떼', price: 4500 }",25]]},
+{ id:'shape-3', group:'구조 외우기', name:'순서대로 잇기', title:'단계를 순서대로 잇는 함수',
+  read:'첫 단계만 직접 실행하고, 나머지는 함수 이름만 넘긴다.',
+  shape:'function 이름(입력) {\n    return 첫단계(입력).then(둘째단계).then(셋째단계);\n}',
+  task:'grind → brew → serve 순서로 이으세요.',
+  start:'function makeCoffee(bean) {\n    // 여기에 작성\n}',
+  given:LIB+"\nconst grind = bean => delay(30, bean + ' 갈기');\nconst brew  = text => delay(30, text + ' → 내리기');\nconst serve = text => delay(30, text + ' → 완성');",
+  tests:[["makeCoffee('원두')","'원두 갈기 → 내리기 → 완성'",80]]},
+{ id:'shape-4', group:'구조 외우기', name:'값 바꿔 넘기기', title:'then 안에서 값을 바꿔 넘기기',
+  read:'일반 값은 바로 넘어가고, Promise 는 끝날 때까지 기다린 뒤 넘어간다.',
+  shape:'return Promise.resolve(시작값)\n    .then(v => v + 1)\n    .then(v => delay(100, v * 10));',
+  task:'n 에서 시작해 5를 더하고, 30ms 뒤 2배로 만드세요. n 이 10이면 30입니다.',
+  start:'function addAndDouble(n) {\n    // 여기에 작성\n}', given:LIB, tests:[['addAndDouble(10)','30',25],['addAndDouble(1)','12',25]]},
+{ id:'shape-5', group:'구조 외우기', name:'인자 정해 부르기', title:'내가 정한 인자로 다음 함수 부르기',
+  read:'앞 단계의 값은 필요 없고, 내 인자로 실행하고 싶다.',
+  shape:'return 앞단계().then(() => 다음함수(인자));',
+  task:'openShop() 이 끝난 뒤 greet(name) 을 실행하세요.',
+  start:'function welcome(name) {\n    // 여기에 작성\n}',
+  given:LIB+"\nconst openShop = () => delay(30, '문 열림');\nconst greet = name => delay(30, name + '님 어서오세요');",
+  tests:[["welcome('dg')","'dg님 어서오세요'",50]]},
+
+{ id:'quiz-1', group:'직접 풀기', name:'좌석 확인', title:'좌석을 확인하고 총액을 붙이기',
+  task:"checkSeat(booking) 을 완성하세요. 50ms 뒤 '[좌석] 확인 : 인터스텔라 2석' 을 출력하고, booking 에 total(1석 가격 × 좌석 수)을 추가한 새 객체를 넘깁니다.",
+  start:'const checkSeat = booking => {\n    // 여기에 작성\n};', given:LIB+'\n'+MOVIE,
+  tests:[['checkSeat(myBooking)','{ ...myBooking, total: 24000 }',45]], logs:['[좌석] 확인 : 인터스텔라 2석'],
+  hints:['"일하고 넘기기" 구조와 같은 모양입니다. 가격은 movies 에서 영화 이름으로 찾습니다.',
+   'const checkSeat = booking => delay(____).then(() => {\n    console.log(____);\n    const total = movies[____] * ____;\n    return { ...____, ____ };\n});'], answer:SEAT},
+{ id:'quiz-2', group:'직접 풀기', name:'결제와 발급', title:'결제하고 티켓 발급하기',
+  task:"payTicket 은 50ms 뒤 '[결제] 승인 : 24000원' 을 출력하고 paid: true 를 추가해 넘깁니다. 금액은 booking.total 입니다. issueTicket 은 50ms 뒤 'dg님 예매 완료 (T-101)' 문자열을 넘기기만 합니다. 번호는 booking.id 입니다.",
+  start:'const payTicket = booking => {\n    // 여기에 작성\n};\n\nconst issueTicket = booking => {\n    // 여기에 작성\n};',
+  given:LIB+"\nconst paidBooking = { id: 101, user: 'dg', movie: '인터스텔라', seats: 2, total: 24000 };",
+  tests:[['payTicket(paidBooking)','{ ...paidBooking, paid: true }',45],['issueTicket(paidBooking)',"'dg님 예매 완료 (T-101)'",45]], logs:['[결제] 승인 : 24000원'],
+  hints:['payTicket 은 앞 문제와 같은 모양입니다. issueTicket 은 할 일 없이 값만 넘기므로 delay 의 두 번째 인자만 있으면 됩니다.',
+   'const payTicket = booking => delay(____).then(() => {\n    console.log(____);\n    return { ____, ____ };\n});\nconst issueTicket = booking => delay(____, ____);'], answer:PAY},
+{ id:'quiz-3', group:'직접 풀기', name:'예매 잇기', title:'세 단계를 하나로 잇기',
+  task:'bookTicket(booking) 이 좌석 확인 → 결제 → 티켓 발급을 순서대로 실행하고, 그 Promise 를 return 하게 하세요.',
+  start:'function bookTicket(booking) {\n    // 여기에 작성\n}', given:[LIB,MOVIE,SEAT,PAY].join('\n'),
+  tests:[['bookTicket(myBooking)',"'dg님 예매 완료 (T-101)'",140]], logs:['[좌석] 확인 : 인터스텔라 2석','[결제] 승인 : 24000원'],
+  hints:['"순서대로 잇기" 구조입니다. 첫 함수만 괄호를 붙여 실행하고 나머지는 이름만 넘깁니다.','function bookTicket(booking) {\n    ____ checkSeat(____).then(____).then(____);\n}'], answer:BOOK},
+{ id:'quiz-4', group:'직접 풀기', name:'중첩 펴기', title:'then 안의 then 을 평평하게 펴기',
+  task:'아래 코드는 then 안에 then 이 들어 있습니다. 중첩 없이 한 줄로 잇고, 포인트 문구를 넘기는 Promise 를 return 하세요. 출력은 하지 않습니다.',
+  start:'function showPoint(name) {\n    getMember(name).then(member => {\n        getPointText(member).then(text => {\n            console.log(text);\n        });\n    });\n}', given:LIB+'\n'+MEMBER,
+  tests:[["showPoint('dg')","'dg님 포인트 : 500'",50]],
+  hints:['getPointText 는 Promise 를 돌려줍니다. then 에서 Promise 를 return 하면 그 결과가 다음으로 넘어갑니다.','function showPoint(name) {\n    return getMember(____).then(____);\n}'], answer:POINT},
+{ id:'quiz-5', group:'직접 풀기', name:'버그 찾기', title:'undefined 가 넘어가는 버그 찾기',
+  task:"sendTicket 은 '문자 발송 : T-101' 을 넘겨야 하는데 undefined 가 넘어갑니다. 먼저 그대로 실행해 보고 원인을 찾아 고치세요.",
+  start:"function sendTicket(booking) {\n    return delay(30, booking).then(b => {\n        delay(30, '문자 발송 : T-' + b.id);\n    });\n}", given:LIB+'\n'+MOVIE.split('\n')[1],
+  tests:[['sendTicket(myBooking)',"'문자 발송 : T-101'",50]],
+  hints:['화살표 함수에 중괄호가 있습니다. 중괄호가 있을 때 직접 써야 하는 것은 무엇이었나요?',".then(b => {\n    ____ delay(30, '문자 발송 : T-' + b.id);\n});"], answer:SEND},
+{ id:'quiz-6', group:'직접 풀기', name:'전부 잇기', title:'모든 단계를 하나의 체인으로',
+  task:"runAll(booking) 을 하나의 체인으로 만들어 return 하세요. bookTicket(booking) → 출력 → showPoint(booking.user) → 출력 → sendTicket(booking) → 출력 → 마지막에 '체인 끝' 을 넘깁니다.",
+  start:'function runAll(booking) {\n    // 여기에 작성\n}', given:[LIB,MOVIE,SEAT,PAY,BOOK,MEMBER,POINT,SEND].join('\n'),
+  tests:[['runAll(myBooking)',"'체인 끝'",250]], logs:['[좌석] 확인 : 인터스텔라 2석','[결제] 승인 : 24000원','dg님 예매 완료 (T-101)','dg님 포인트 : 500','문자 발송 : T-101'],
+  hints:['출력은 .then(console.log) 면 충분합니다. showPoint 와 sendTicket 은 내가 정한 인자가 필요하니 "인자 정해 부르기" 구조를 씁니다.',
+   'function runAll(booking) {\n    return bookTicket(booking)\n        .then(console.log)\n        .then(() => ____(____))\n        .then(____)\n        .then(() => ____(____))\n        .then(____)\n        .then(() => ____);\n}'],
+  answer:"function runAll(booking) {\n    return bookTicket(booking)\n        .then(console.log)\n        .then(() => showPoint(booking.user))\n        .then(console.log)\n        .then(() => sendTicket(booking))\n        .then(console.log)\n        .then(() => '체인 끝');\n}"},
+{ id:'review', group:'정리', name:'한눈에 보기', title:'구조 다섯 개 한눈에 보기' }
+];
+const LESSONS = STEPS.length - 1;
+
+// ── 상태 : 이 브라우저에만 저장 ──
+const KEY = 'then-chaining-v1';
+let S = { code:{}, done:{}, hint:{}, memo:{}, hide:{}, ask:{} }, cur, worker, killer, timers = [];
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  window.claude?.hot?.snapshot?.(() => S);
+};
+
+// ── 진동벨 그림 ──
+const pager = (cls, text, sub) => `<svg class="pager ${cls}" viewBox="0 0 240 240" role="img" aria-label="진동벨 ${esc(text)}">
+<ellipse cx="126" cy="214" rx="92" ry="16" fill="#000" opacity=".22"/><circle cx="120" cy="122" r="104" fill="#120a09"/><circle cx="120" cy="114" r="104" fill="#38231f"/><path d="M28 92a96 96 0 0 1 184 0A104 104 0 0 0 28 92" fill="#7a564e"/>
+${Array.from({ length: 12 }, (_, i) => `<circle class="led" style="animation-delay:${i / 10}s" cx="${120 + 86 * Math.sin(i * Math.PI / 6)}" cy="${114 - 86 * Math.cos(i * Math.PI / 6)}" r="7"/>`).join('')}
+<circle class="face" cx="120" cy="114" r="66" fill="#1b100e"/><text x="120" y="${sub ? 114 : 124}" font-size="29">${esc(text)}</text>${sub ? `<text x="120" y="141" font-size="17">${esc(sub)}</text>` : ''}</svg>`;
+
+// ── 코드 실행 : 별도 Worker 에서 돌려 무한 반복도 멈출 수 있다 ──
+const HARNESS = `const __t0 = performance.now(), __send = m => postMessage({ ms: Math.round(performance.now() - __t0), ...m });
+function __show(v, inner) {
+  if (typeof v === 'string') return inner ? "'" + v + "'" : v;
+  if (typeof v === 'function') return '[함수 ' + (v.name || '이름 없음') + ']';
+  if (v instanceof Promise) return 'Promise 객체';
+  if (v instanceof Error) return v.name + ': ' + v.message;
+  if (Array.isArray(v)) return '[ ' + v.map(x => __show(x, 1)).join(', ') + ' ]';
+  if (v && typeof v === 'object') return '{ ' + Object.entries(v).map(([k, x]) => k + ': ' + __show(x, 1)).join(', ') + ' }';
+  return String(v);
+}
+const __same = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Object.keys(a).length === Object.keys(b).length && Object.keys(b).every(k => __same(a[k], b[k])));
+console.log = (...a) => __send({ log: a.map(x => __show(x)).join(' ') });
+async function __test(list) {
+  for (const [name, run, want, min] of list) {
+    const from = performance.now(), r = run();
+    if (!(r instanceof Promise)) return __send({ end: 'nopromise', name, got: __show(r, 1) });
+    const v = await r;
+    if (!__same(v, want)) return __send({ end: 'value', name, got: __show(v, 1), want: __show(want, 1) });
+    if (performance.now() - from < min) return __send({ end: 'early', name });
+  }
+  __send({ end: 'ok' });
+}
+self.addEventListener('unhandledrejection', e => { e.preventDefault(); __send({ end: 'error', msg: String(e.reason?.message ?? e.reason) }); });
+`;
+function run(step, code, onLog, onEnd) {
+  stop();
+  const pre = HARNESS + step.given + '\n(async () => {\n';
+  const tests = step.tests.map(([call, want, min]) => `[${JSON.stringify(call)}, () => ${call}, ${want}, ${min}]`).join(',');
+  const url = URL.createObjectURL(new Blob([pre + code + `\n;await __test([${tests}]);\n})().catch(e => __send({ end: 'error', msg: e.message }));`], { type: 'text/javascript' }));
+  const finish = m => { stop(); onEnd(m); };
+  worker = new Worker(url);
+  URL.revokeObjectURL && setTimeout(() => URL.revokeObjectURL(url), 4000);
+  worker.onmessage = e => e.data.end ? finish(e.data) : onLog(e.data);
+  worker.onerror = e => {
+    e.preventDefault();
+    const line = e.lineno - pre.split('\n').length + 1, max = code.split('\n').length;
+    finish({ end: 'syntax', msg: e.message, line: line > 0 && line <= max ? line : 0 });
+  };
+  killer = setTimeout(() => finish({ end: 'timeout' }), 3000);
+}
+function stop() { clearTimeout(killer); worker?.terminate(); worker = null; }
+
+function explain(m, step, logs) {
+  if (m.end === 'nopromise') return ['Promise 를 return 하지 않았습니다', `${m.name} 이 돌려준 값은 ${m.got} 입니다. 함수 맨 앞의 return 을 확인하세요.`];
+  if (m.end === 'value') return ['넘어온 값이 다릅니다', `기대한 값은 ${m.want}, 넘어온 값은 ${m.got} 입니다.` + (m.got === 'undefined' ? ' then 의 중괄호 안에 return 이 있는지 보세요.' : '')];
+  if (m.end === 'early') return ['값은 맞지만 기다리지 않았습니다', '문제에 적힌 시간만큼 기다린 뒤 값을 넘겨야 합니다.'];
+  if (m.end === 'timeout') return ['3초가 지나도 끝나지 않았습니다', 'resolve 를 불렀는지, 끝나지 않는 반복이 없는지 확인하세요.'];
+  if (m.end === 'syntax') return ['문법 오류로 실행하지 못했습니다', (m.line ? m.line + '번째 줄 근처를 보세요. ' : '괄호 ( ) { } 의 짝이 맞는지 보세요. ') + m.msg];
+  if (m.end === 'error') return ['실행 중 오류가 났습니다', m.msg + (/is not a function|not defined/.test(m.msg) ? ' — 이름의 철자와 대소문자를 확인하세요.' : '')];
+  let i = 0;
+  for (const l of logs) if (l === step.logs?.[i]) i++;
+  if (i < (step.logs?.length ?? 0)) return ['값은 맞지만 출력이 다릅니다', `이 문구가 순서대로 나와야 합니다: ${step.logs[i]}`];
+  return null;
+}
+
+// ── 화면 ──
+const block = (code, copy) => `<pre tabindex="0"><code>${esc(code)}</code></pre>${copy ? '<div><button data-copy>복사</button></div>' : ''}`;
+const views = {
+  concept: s => `<h2 tabindex="-1">${esc(s.title)}</h2><p>${esc(s.text)}</p>
+    ${s.demo ? `<section class="stage" id="demo" aria-label="움직이는 예시"></section>` : block(s.code)}
+    <div class="col">${s.asks.map(([q, code, opts], i) => `<fieldset data-ask="${i}"><legend>${esc(q)}</legend>${code ? block(code) : ''}
+      <div class="row opts">${opts.map((o, j) => `<button data-opt="${j}"><code>${esc(o)}</code></button>`).join('')}</div><p aria-live="polite"></p></fieldset>`).join('')}</div>`,
+  lab: s => `<h2 tabindex="-1">${esc(s.title)}</h2><div class="cols"><div class="col">
+      ${s.shape ? `<p><strong>읽는 법.</strong> ${esc(s.read)}</p><div class="col" id="shape"></div>` : ''}
+      <div class="col"><h3>할 일</h3><p>${esc(s.task)}</p></div>
+      ${s.given ? `<details><summary>이미 준비된 코드 보기</summary>${block(s.given)}</details>` : ''}
+      ${s.hints ? '<div class="col" id="hints" aria-live="polite"></div>' : ''}
+    </div><div class="col"><label for="code"><strong>내 코드</strong></label>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="keys"></textarea>
+      <div class="row"><button class="main" id="run">실행하고 채점</button><button id="reset">처음 코드로</button></div>
+      <p class="small" id="keys">Ctrl+Enter 로 실행, Tab 으로 들여쓰기 (Esc 를 누른 뒤 Tab 은 다음 버튼으로 이동)</p>
+      <div class="out" id="out" aria-live="polite"></div></div></div>`,
+  review: s => `<h2 tabindex="-1">${esc(s.title)}</h2><p>읽는 법만 보고 코드를 떠올려 본 뒤 아래 구조와 비교해 보세요. 헷갈리는 구조는 눌러서 다시 연습합니다.</p>
+    <div class="sheet">${STEPS.filter(x => x.shape).map(x => `<section><h3><a href="#${x.id}" style="color:inherit">${esc(x.name)}</a></h3><p>${esc(x.read)}</p>${block(x.shape, 1)}<p class="small">가리고 성공 ${S.memo[x.id] || 0}번</p></section>`).join('')}
+    <section><h3>막히면 이 네 가지부터</h3><ul style="margin:0;padding-left:1.2em"><li>함수 맨 앞에 <code>return</code> 이 있는가</li><li>중괄호를 쓴 then 안에 <code>return</code> 이 있는가</li><li><code>.then(pay)</code> 처럼 괄호 없이 이름만 넘겼는가</li><li>인자가 필요할 때 <code>() =&gt;</code> 로 감쌌는가</li></ul></section></div>
+    <section class="stage"><div class="col"><h3>이제 쇼핑몰 연습 파일로</h3><p>재고 확인 → 결제 → 배송 요청은 방금 푼 좌석 확인 → 결제 → 티켓 발급과 구조가 같습니다.</p></div>${pager('ok', '준비 완료')}</section>
+    <div class="row"><button id="again">구조 5개 가리고 다시 쓰기</button><span class="small">구조 외우기의 코드만 비웁니다. 문제 풀이는 그대로 남습니다.</span></div>`
+};
+
+function progress() {
+  let g = '';
+  $('#nav').innerHTML = STEPS.map(s => (s.group !== g ? `<b>${g = s.group}</b>` : '') +
+    `<a href="#${s.id}" class="${S.done[s.id] ? 'done' : ''}" ${s === cur ? 'aria-current="step"' : ''}${S.done[s.id] ? ` aria-label="${esc(s.name)} 완료"` : ''}><i></i>${esc(s.name)}</a>`).join('');
+  $('#count').textContent = `${STEPS.filter(s => S.done[s.id]).length} / ${LESSONS} 단계 완료`;
+}
+function finishStep() { S.done[cur.id] = true; save(); progress(); foot(); }
+function foot() {
+  const i = STEPS.indexOf(cur), f = $('#foot');
+  f.innerHTML = (i ? `<button data-go="${i - 1}">이전</button>` : '<span></span>') +
+    (i < LESSONS ? `<button data-go="${i + 1}" class="${S.done[cur.id] ? 'main' : ''}">다음: ${esc(STEPS[i + 1].name)}</button>` : '');
+}
+function show(focus) {
+  stop(); timers.forEach(clearTimeout); timers = [];
+  cur = STEPS.find(s => '#' + s.id === location.hash) || STEPS.find(s => !S.done[s.id]) || STEPS[0];
+  $('#main').innerHTML = views[cur.asks ? 'concept' : cur.tests ? 'lab' : 'review'](cur) + '<div class="row foot" id="foot"></div>';
+  progress(); foot();
+  if (cur.asks) { cur.asks.forEach((_, i) => paintAsk(i)); if (cur.demo) demos[cur.demo](); }
+  if (cur.tests) lab();
+  const a = $('#nav [aria-current]'), n = $('#nav');
+  n.scrollLeft = a.offsetLeft - n.clientWidth / 2 + a.offsetWidth / 2;
+  if (focus) { scrollTo(0, 0); $('#main h2').focus({ preventScroll: true }); }
+}
+
+function paintAsk(i) {
+  const picks = S.ask[cur.id + i] || [], [, , , right, why] = cur.asks[i], f = $(`[data-ask="${i}"]`), ok = picks.includes(right);
+  f.querySelectorAll('[data-opt]').forEach((b, j) => { b.className = picks.includes(j) ? (j === right ? 'right' : 'wrong') : ''; b.disabled = ok && j !== right; });
+  $('p', f).textContent = ok ? '맞습니다. ' + why : picks.length ? '아닙니다. 위 설명을 다시 보고 골라 보세요.' : '';
+}
+
+const demos = {
+  bell() {
+    const code = ["const bell = new Promise((resolve, reject) => {", "    // 1.5초 뒤", "    resolve('커피');  또는  reject(new Error('품절'));", "});", "bell.then(v => console.log(v))", "    .catch(e => console.log(e.message));"].join('\n');
+    const draw = (cls, a, b, msg, busy) => { $('#demo').innerHTML = `${pager(cls, a, b)}<div class="col">${block(code)}<p aria-live="polite"><strong>${msg}</strong></p>
+      <div class="row"><button class="main" data-bell="ok" ${busy ? 'disabled' : ''}>커피 주문</button><button data-bell="no" ${busy ? 'disabled' : ''}>품절 메뉴 주문</button></div></div>`; };
+    draw('', '진동벨', '', '주문을 하면 벨이 pending 상태로 켜집니다.');
+    $('#demo').onclick = e => {
+      const k = e.target.closest('[data-bell]')?.dataset.bell;
+      if (!k) return;
+      draw('pending', 'pending', '대기 중', '아직 값이 없습니다. 벨만 먼저 받은 상태입니다.', true);
+      timers.push(setTimeout(() => k === 'ok' ? draw('ok', 'fulfilled', '커피', "resolve('커피') → then 이 '커피'를 받았습니다.") : draw('no', 'rejected', '품절', "reject(오류) → then 을 건너뛰고 catch 가 '품절'을 받았습니다."), 1500));
+    };
+  },
+  rail() {
+    const rows = [['Promise.resolve(1)', '1', '1에서 시작합니다.'], ['.then(v => v + 1)', '2', '일반 값을 return 했으니 그대로 넘어갑니다.'], ['.then(v => delay(100, v * 10))', '20', 'Promise 를 return 했으니 100ms 기다린 뒤 안의 값이 넘어갑니다.'], ['.then(v => { v + 1; })', 'undefined', '중괄호 안에 return 이 없어 값이 사라졌습니다.']];
+    let n = 1;
+    const draw = () => { $('#demo').innerHTML = `<ol class="steps">${rows.map(([c, v], i) => `<li class="${i < n ? 'on' : ''}"><code>${esc(c)}</code><span>${v}</span></li>`).join('')}</ol>
+      <div class="col">${pager(n === 4 ? 'no' : 'ok', rows[n - 1][1], '넘어가는 값')}<p aria-live="polite"><strong>${rows[n - 1][2]}</strong></p><div class="row"><button class="main" id="step">${n < 4 ? '다음 then 으로 보내기' : '처음부터 다시'}</button></div></div>`; };
+    draw();
+    $('#demo').onclick = e => { if (e.target.closest('#step')) { n = n % 4 + 1; draw(); $('#step').focus(); } };
+  }
+};
+
+function paintShape() {
+  const hid = S.hide[cur.id];
+  $('#shape').innerHTML = (hid ? '<p>구조를 가렸습니다. 읽는 법만 보고 써 보세요.</p>' : block(cur.shape)) +
+    `<div class="row"><button id="hide">${hid ? '구조 다시 보기' : '구조 가리기'}</button><span class="small">가리고 성공 ${S.memo[cur.id] || 0}번</span></div>`;
+}
+function paintHints() {
+  const n = S.hint[cur.id] || 0, names = ['방향', '뼈대', '정답'], all = [...cur.hints, cur.answer];
+  $('#hints').innerHTML = '<h3>힌트</h3>' + all.slice(0, n).map((h, i) => `<div class="hint"><strong>${i + 1}단계 ${names[i]}</strong>${i ? block(h) : `<p>${esc(h)}</p>`}</div>`).join('') +
+    `<div class="row">${n < 3 ? `<button id="more">힌트 ${n + 1}단계 보기 (${names[n]})</button>` : ''}${n ? '<button id="less">힌트 접기</button>' : ''}</div>`;
+}
+function result(cls, face, title, body, logs) {
+  $('#out').innerHTML = `${pager(cls, face)}<div><strong class="${cls === 'ok' ? 'good' : cls === 'no' ? 'poor' : ''}">${esc(title)}</strong><p>${esc(body)}</p>
+    ${logs.length ? `<ul aria-label="출력">${logs.map(l => `<li><span>${l.ms}ms</span>${esc(l.log)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+function lab() {
+  const s = cur, t = $('#code');
+  t.value = S.code[s.id] ?? s.start;
+  if (s.shape) paintShape();
+  if (s.hints) paintHints();
+  result('', '대기', '아직 실행하지 않았습니다', '코드를 쓰고 실행하면 출력과 채점 결과가 여기에 나옵니다.', []);
+  let free = false;
+  const put = text => { t.setRangeText(text, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')); };
+  t.oninput = () => { S.code[s.id] = t.value; save(); };
+  t.onkeydown = e => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#run').click(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const line = t.value.slice(0, t.selectionStart).split('\n').pop(); put('\n' + line.match(/^\s*/)[0] + (/[{(]\s*$/.test(line) ? '    ' : '')); }
+    else if (e.key === 'Tab' && !free && !e.shiftKey) { e.preventDefault(); put('    '); }
+    free = e.key === 'Escape';
+  };
+  $('#run').onclick = () => {
+    const logs = [], hidden = S.hide[s.id];
+    result('pending', '실행 중', '실행하고 있습니다', '', logs);
+    run(s, t.value, m => { if (logs.length < 50) logs.push(m); }, m => {
+      const bad = explain(m, s, logs.map(l => l.log));
+      if (bad) return result('no', '다시', ...bad, logs);
+      if (s.shape && hidden) { S.memo[s.id] = (S.memo[s.id] || 0) + 1; paintShape(); }
+      finishStep();
+      result('ok', '통과', '통과했습니다', s.shape && !hidden ? '이번에는 "구조 가리기"를 누르고 처음부터 다시 써 보세요.' : '다음 단계로 넘어가도 좋습니다.', logs);
+    });
+  };
+  $('#reset').onclick = () => { t.value = s.start; delete S.code[s.id]; save(); t.focus(); };
+}
+
+$('#main').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.go) location.hash = STEPS[b.dataset.go].id;
+  if (b.dataset.opt) {
+    const i = +b.closest('[data-ask]').dataset.ask, k = cur.id + i, j = +b.dataset.opt;
+    if (!(S.ask[k] ||= []).includes(j)) S.ask[k].push(j);
+    paintAsk(i); save();
+    if (cur.asks.every((a, n) => S.ask[cur.id + n]?.includes(a[3]))) finishStep();
+  }
+  if (b.id === 'hide') {
+    S.hide[cur.id] = !S.hide[cur.id];
+    save(); paintShape(); $('#hide').focus();
+  }
+  if (b.id === 'more') { S.hint[cur.id] = (S.hint[cur.id] || 0) + 1; save(); paintHints(); ($('#more') || $('#less')).focus(); }
+  if (b.id === 'less') { S.hint[cur.id] = 0; save(); paintHints(); $('#more').focus(); }
+  if (b.id === 'again') { STEPS.filter(s => s.shape).forEach(s => { delete S.code[s.id]; S.hide[s.id] = true; }); save(); location.hash = 'shape-1'; }
+  if (b.dataset.copy !== undefined) navigator.clipboard.writeText(b.parentElement.previousElementSibling.textContent).then(() => b.textContent = '복사했습니다', () => b.textContent = '복사하지 못했습니다');
+});
+addEventListener('hashchange', () => show(true));
+
+const start = data => {
+  let old = data?.code ? data : null;
+  if (!old) try { old = JSON.parse(localStorage.getItem(KEY)); } catch {}
+  S = { ...S, ...old };
+  show();
+  save();
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>

@@ -33,24 +33,47 @@ import { inspect } from 'node:util';     // inspect(promise) : Promise 의 현�
 // TODO 1 : function delay(ms, value) {
 //              return new Promise(resolve => setTimeout(() => resolve(value), ms));
 //          }
-// ✏️ 여기에 작성
+function delay(ms, value) {
+  return new Promise(resolve => setTimeout(() => resolve(value), ms));
+  }
 
 // TODO 2 : console.log('1. Promise 생성 전');
 //          const p = new Promise(resolve => { console.log('2. executor 는 즉시 실행'); setTimeout(() => resolve('게임 가능'), 100); });
 //          console.log('3. 생성 직후 상태 : ' + inspect(p));
-// ✏️ 여기에 작성
+console.log('1. Promise 생성 전');
+
+const p = new Promise(
+  resolve => { console.log('2. executor 는 즉시 실행'); 
+  setTimeout(() => resolve('게임 가능'), 100); });
+
+console.log('3. 생성 직후 상태 : ' + inspect(p));
 
 // TODO 3 : function myWork(work) — return new Promise((resolve, reject) => { work === 'done' ? resolve('게임 가능') : reject(new Error('게임 불가능')); });
 //          myWork('done').then(v => console.log("4. myWork('done') → " + v));
 //          myWork('doing').catch(err => console.log("6. myWork('doing') → 오류 : " + err.message));
-// ✏️ 여기에 작성
+
+function myWork(work){
+  return new Promise(
+    (resolve, reject) => {
+      if (work === 'done') resolve('게임가능')
+      else reject(new Error('게임 불가능'))
+    }
+  )
+
+}
+
+myWork('done').then(v => console.log("4. myWork('done') → " + v));
+
+
 
 // TODO 4 : new Promise((resolve, reject) => { resolve('첫 번째'); resolve('두 번째'); reject(new Error('무시됨')); })
 //              .then(v => console.log('5. 한 번 정해지면 끝 : ' + v));
-// ✏️ 여기에 작성
+new Promise(
+  (resolve, reject)=>{resolve('첫 번째'); resolve('두 번째'); reject(new Error('무시됨'));}
+).then(v => console.log('5. 한 번 정해지면 끝 : ' + v))
 
 // TODO 5 : p.then(v => { console.log('7. 100ms 뒤 then : ' + v); console.log('8. 이행된 뒤 상태 : ' + inspect(p)); });
-// ✏️ 여기에 작성
+p.then(v => { console.log('7. 100ms 뒤 then : ' + v); console.log('8. 이행된 뒤 상태 : ' + inspect(p)); });
 
 // TODO 6 : delay(100, '100ms 뒤 도착').then(v => console.log('9. delay → ' + v));
 // ✏️ 여기에 작성

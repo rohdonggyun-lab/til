@@ -38,10 +38,12 @@ const myUser = { email: 'andy@test.com', password: '1234', name: 'andy' };
 //          const saveDB    = user => delay(100).then(() => { console.log('[DB] 저장 : ' + user.name); return { ...user, id: nextId++ }; });
 //          const sendEmail = user => delay(100).then(() => { console.log('[메일] 환영 메일 발송 : ' + user.email); return { ...user, mailed: true }; });
 //          const getResult = user => delay(50, user.name + '님 가입 완료 (id: ' + user.id + ')');
-// ✏️ 여기에 작성
+const saveDB    = user => delay(100).then(() => { console.log('[DB] 저장 : ' + user.name); return { ...user, id: nextId++ }; });
+const sendEmail = user => delay(100).then(() => { console.log('[메일] 환영 메일 발송 : ' + user.email); return { ...user, mailed: true }; });
+const getResult = user => delay(50, user.name + '님 가입 완료 (id: ' + user.id + ')');
 
 // TODO 2 : function registerByPromise(user) { return saveDB(user).then(sendEmail).then(getResult); }
-// ✏️ 여기에 작성
+function registerByPromise(user) { return saveDB(user).then(sendEmail).then(getResult); }
 
 // TODO 3 : function valueDemo() — return Promise.resolve(1)
 //              .then(v => v + 1)                     ← 일반 값 return

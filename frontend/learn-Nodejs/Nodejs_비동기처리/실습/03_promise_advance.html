@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Promise의 미궁</title>
+  <style>
+    :root {
+      --ink: #1f2937;
+      --paper: #f7f3e8;
+      --panel: #fffdf7;
+      --gold: #dca62c;
+      --red: #b94b55;
+      --green: #4a8068;
+      --line: #d8cfba;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Malgun Gothic", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(220, 166, 44, .12), transparent 22rem),
+        linear-gradient(135deg, #efe7d2, var(--paper));
+    }
+    button { font: inherit; }
+    .shell {
+      width: min(980px, calc(100% - 32px));
+      margin: 28px auto;
+    }
+    header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Malgun Gothic", serif;
+      font-size: clamp(28px, 5vw, 48px);
+    }
+    .subtitle { margin: 6px 0 0; color: #706856; }
+    .status-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .status-card, .promise-panel, .game-panel {
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 247, .96);
+      border-radius: 14px;
+      box-shadow: 0 8px 28px rgba(84, 70, 42, .08);
+    }
+    .status-card { padding: 14px 16px; }
+    .status-card strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 24px;
+    }
+    .hp-bar {
+      height: 8px;
+      margin-top: 8px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: #eadfd3;
+    }
+    .hp-bar span {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: var(--green);
+      transition: width .35s ease;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.55fr .85fr;
+      gap: 14px;
+    }
+    .game-panel { min-height: 420px; padding: 22px; }
+    .stage-label {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 99px;
+      color: #fff;
+      background: var(--ink);
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+    #story {
+      min-height: 92px;
+      margin: 18px 0;
+      line-height: 1.7;
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .choice {
+      min-height: 112px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      color: var(--ink);
+      background: #fbf8ef;
+      cursor: pointer;
+      text-align: left;
+      transition: transform .15s, border-color .15s, background .15s;
+    }
+    .choice:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      background: #fff;
+    }
+    .choice:disabled { cursor: wait; opacity: .55; }
+    .choice strong { display: block; margin-bottom: 7px; font-size: 18px; }
+    .choice small { color: #77705f; }
+    .promise-panel {
+      min-height: 420px;
+      padding: 18px;
+      overflow: hidden;
+    }
+    .promise-state {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #f2eddf;
+      font-weight: 700;
+    }
+    .promise-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #aaa;
+    }
+    .promise-dot.pending { background: var(--gold); animation: pulse 1s infinite; }
+    .promise-dot.fulfilled { background: var(--green); }
+    .promise-dot.rejected { background: var(--red); }
+    @keyframes pulse { 50% { opacity: .35; } }
+    #log {
+      height: 315px;
+      margin: 0;
+      overflow: auto;
+      list-style: none;
+      padding: 0;
+      font-family: Consolas, "Malgun Gothic", monospace;
+      font-size: 13px;
+    }
+    #log li {
+      padding: 8px 0;
+      border-bottom: 1px dashed #ddd4c1;
+      line-height: 1.45;
+    }
+    .action {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 9px;
+      color: #fff;
+      background: var(--ink);
+      cursor: pointer;
+    }
+    .action:disabled { opacity: .45; cursor: not-allowed; }
+    @media (max-width: 760px) {
+      header { align-items: start; }
+      .status-grid, .layout { grid-template-columns: 1fr; }
+      .choices { grid-template-columns: 1fr; }
+      .promise-panel { min-height: 260px; }
+      #log { height: 160px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div>
+        <h1>Promise의 미궁</h1>
+        <p class="subtitle">선택은 Promise를 만들고, 결과는 비동기로 도착합니다.</p>
+      </div>
+      <button id="restart" class="action" type="button" hidden>다시 시작</button>
+    </header>
+
+    <section class="status-grid" aria-label="게임 상태">
+      <div class="status-card">
+        스테이지
+        <strong id="stage">1 / 3</strong>
+      </div>
+      <div class="status-card">
+        체력
+        <strong id="hp">100</strong>
+        <div class="hp-bar"><span id="hpBar"></span></div>
+      </div>
+      <div class="status-card">
+        골드
+        <strong id="gold">0</strong>
+      </div>
+    </section>
+
+    <div class="layout">
+      <section class="game-panel">
+        <span class="stage-label" id="stageLabel">STAGE 1</span>
+        <h2 id="title">어둠 속의 첫 번째 길</h2>
+        <div id="story">
+          미궁 입구가 두 갈래로 나뉩니다.<br>
+          상자를 열어 높은 보상을 노리거나, 안전한 길로 이동하세요.
+        </div>
+        <div class="choices">
+          <button class="choice" type="button" data-choice="box">
+            <strong>보물 상자 길</strong>
+            <small>골드 많음 · 체력 손실 가능</small>
+          </button>
+          <button class="choice" type="button" data-choice="safe">
+            <strong>안전한 우회 길</strong>
+            <small>소량 골드 · 체력 손실 적음</small>
+          </button>
+        </div>
+      </section>
+
+      <aside class="promise-panel">
+        <div class="promise-state">
+          <span id="promiseDot" class="promise-dot"></span>
+          Promise: <span id="promiseState">idle</span>
+        </div>
+        <ol id="log" aria-live="polite">
+          <li>Promise 기초 콘솔이 준비되었습니다.</li>
+        </ol>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const delay = (ms, value) =>
+      new Promise(resolve => setTimeout(() => resolve(value), ms));
+
+    const state = {
+      stage: 1,
+      hp: 100,
+      gold: 0,
+      busy: false,
+    };
+
+    const stageNames = [
+      '어둠 속의 첫 번째 길',
+      '괴물의 울음소리가 들리는 길',
+      '출구를 향한 마지막 길',
+    ];
+
+    const elements = {
+      stage: document.querySelector('#stage'),
+      hp: document.querySelector('#hp'),
+      hpBar: document.querySelector('#hpBar'),
+      gold: document.querySelector('#gold'),
+      stageLabel: document.querySelector('#stageLabel'),
+      title: document.querySelector('#title'),
+      story: document.querySelector('#story'),
+      log: document.querySelector('#log'),
+      dot: document.querySelector('#promiseDot'),
+      promiseState: document.querySelector('#promiseState'),
+      restart: document.querySelector('#restart'),
+      choices: [...document.querySelectorAll('.choice')],
+    };
+
+    function setPromiseState(name) {
+      elements.dot.className = `promise-dot ${name}`;
+      elements.promiseState.textContent = name;
+    }
+
+    function addLog(message) {
+      const item = document.createElement('li');
+      item.textContent = message;
+      elements.log.append(item);
+      elements.log.scrollTop = elements.log.scrollHeight;
+    }
+
+    function updateStatus() {
+      elements.stage.textContent = `${state.stage} / 3`;
+      elements.hp.textContent = state.hp;
+      elements.hpBar.style.width = `${Math.max(0, state.hp)}%`;
+      elements.gold.textContent = state.gold;
+      elements.stageLabel.textContent = `STAGE ${state.stage}`;
+      elements.title.textContent = stageNames[state.stage - 1];
+    }
+
+    function explore(choice) {
+      setPromiseState('pending');
+      addLog('new Promise() 실행 — 상태: pending');
+
+      return new Promise((resolve, reject) => {
+        setTimeout(() => {
+          const danger = Math.random() > 0.6;
+
+          if (choice === 'box') {
+            if (danger) {
+              reject(new Error('함정 발동! 체력 35 감소'));
+            } else {
+              resolve({ hp: -15, gold: 45, text: '보물 상자 발견! 골드 45 획득' });
+            }
+          } else {
+            resolve({ hp: -5, gold: 15, text: '안전한 길로 이동! 골드 15 획득' });
+          }
+        }, 850);
+      });
+    }
+
+    async function choose(choice) {
+      if (state.busy) return;
+
+      state.busy = true;
+      elements.choices.forEach(button => button.disabled = true);
+      elements.story.textContent = '탐험 결과를 기다리는 중...';
+
+      try {
+        const result = await explore(choice);
+        setPromiseState('fulfilled');
+        addLog(`resolve() 실행 → ${result.text}`);
+        state.hp += result.hp;
+        state.gold += result.gold;
+        elements.story.innerHTML = `<strong>${result.text}</strong><br>체력 ${-result.hp} 감소`;
+      } catch (error) {
+        setPromiseState('rejected');
+        addLog(`reject() 실행 → ${error.message}`);
+        state.hp -= 35;
+        elements.story.innerHTML = `<strong style="color:#b94b55">${error.message}</strong>`;
+      }
+
+      updateStatus();
+
+      if (state.hp <= 0) {
+        state.hp = 0;
+        updateStatus();
+        elements.title.textContent = '미궁 탐험 실패';
+        elements.story.textContent = '체력이 모두 떨어져 게임 오버되었습니다.';
+        elements.restart.hidden = false;
+        setPromiseState('rejected');
+        addLog('catch 흐름 완료 — 게임 오버');
+        state.busy = false;
+        return;
+      }
+
+      await delay(500);
+
+      if (state.stage < 3) {
+        state.stage += 1;
+        updateStatus();
+        elements.story.innerHTML =
+          '다음 구역이 열렸습니다.<br>어떤 Promise를 선택하겠습니까?';
+        state.busy = false;
+        elements.choices.forEach(button => button.disabled = false);
+        setPromiseState('idle');
+      } else {
+        elements.title.textContent = '미궁 탈출 성공!';
+        elements.story.innerHTML =
+          `<strong>축하합니다.</strong><br>남은 체력 ${state.hp}, 획득 골드 ${state.gold}`;
+        elements.restart.hidden = false;
+        setPromiseState('fulfilled');
+        addLog('탐험 Promise 체인 완료');
+        state.busy = false;
+      }
+    }
+
+    elements.choices.forEach(button => {
+      button.addEventListener('click', () => choose(button.dataset.choice));
+    });
+
+    elements.restart.addEventListener('click', () => {
+      state.stage = 1;
+      state.hp = 100;
+      state.gold = 0;
+      state.busy = false;
+      elements.log.innerHTML = '';
+      elements.story.innerHTML =
+        '미궁 입구가 두 갈래로 나뉩니다.<br>상자를 열어 높은 보상을 노리거나, 안전한 길로 이동하세요.';
+      elements.choices.forEach(button => button.disabled = false);
+      elements.restart.hidden = true;
+      setPromiseState('idle');
+      addLog('새 Promise 게임 시작');
+      updateStatus();
+    });
+
+    updateStatus();
+  </script>
+</body>
+</html>
