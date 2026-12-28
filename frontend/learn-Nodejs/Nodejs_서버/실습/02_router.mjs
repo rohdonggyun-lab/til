@@ -25,19 +25,25 @@ import http from 'node:http';
 const PORT = process.env.PORT ?? 3000;
 
 // TODO 1 : const send = (res, status, type, body) => { res.statusCode = status; res.setHeader('Content-Type', type + '; charset=utf-8'); res.end(body); };
-// ✏️ 여기에 작성
+const send = (res, status, type, body) => {
+  res.statusCode = status;
+  res.setHeader('Content-Type', type + '; charset=utf-8');
+  res.end(body)
+}
 
 const server = http.createServer((req, res) => {
     // TODO 2 : const { pathname } = new URL(req.url, 'http://' + req.headers.host);
-    // ✏️ 여기에 작성
+    const { pathname } = new URL(req.url, 'http://' + req.headers.host)
 
     // TODO 3 : if (pathname === '/user') send(res, 200, 'text/plain', '[user] name : andy, age: 30');
     //          else if (pathname === '/feed') send(res, 200, 'text/html', '<ul><li>picture1</li><li>picture2</li><li>picture3</li></ul>');
     //          else send(res, 404, 'text/plain', '404 page not found');
-    // ✏️ 여기에 작성
+    if (pathname === '/user') send(res, 200, 'text/plain', '[user] name : andy, age: 30')
+    else if (pathname === '/feed') send(res, 200, 'text/html', '<ul><li>picture1</li><li>picture2</li><li>picture3</li></ul>')
+    else send(res, 404, 'text/plain', '404 page not found')
 
     // TODO 4 : console.log(req.method + ' ' + pathname + ' → ' + res.statusCode);
-    // ✏️ 여기에 작성
+    console.log(req.method + ' ' + pathname + ' -> ' + res.statusCode)
 
 });
 

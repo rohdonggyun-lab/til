@@ -33,23 +33,39 @@ const sendText = (res, status, body) => {
 // TODO 1 : const sendJSON = (res, status, data) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(data)); };
 // ✏️ 여기에 작성
 
+const sendJSON = (res, status, data) => {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(data));
+};
+
 const server = http.createServer((req, res) => {
-    const { pathname, searchParams } = new URL(req.url, 'http://' + req.headers.host);
+    const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+    const { pathname, searchParams } = url;
 
     // TODO 2 : if (pathname === '/user') { const name = searchParams.get('name') ?? 'guest'; const age = searchParams.get('age') ?? '0';
     //                                      return sendText(res, 200, '[user] name : ' + name + ', age: ' + age); }
-    // ✏️ 여기에 작성
+    if (pathname === '/user') {
+        const name = searchParams.get('name') ?? 'guest';
+        const age = searchParams.get('age') ?? '0';
+        return sendText(res, 200, '[user] name : ' + name + ', age: ' + age);
+    }
 
     // TODO 3 : if (pathname === '/api/user') {
     //              const age = Number(searchParams.get('age') ?? 0);
     //              if (Number.isNaN(age)) return sendJSON(res, 400, { error: 'age 는 숫자여야 합니다' });
     //              return sendJSON(res, 200, { name: searchParams.get('name') ?? 'guest', age });
     //          }
-    // ✏️ 여기에 작성
+    if (pathname === '/api/user') {
+        const ageValue = searchParams.get('age');
+        const age = Number(ageValue ?? 0);
+        if (ageValue !== null && (ageValue.trim() === '' || !Number.isFinite(age))) {
+            return sendJSON(res, 400, { error: 'age 는 숫자여야 합니다' });
+        }
+        return sendJSON(res, 200, { name: searchParams.get('name') ?? 'guest', age });
+    }
 
     // TODO 4 : sendJSON(res, 404, { error: 'Not Found' });
-    // ✏️ 여기에 작성
-
+    return sendJSON(res, 404, { error: 'Not Found' });
 });
 
 server.listen(PORT, () => console.log('동적 응답 서버 시작 : http://localhost:' + PORT));

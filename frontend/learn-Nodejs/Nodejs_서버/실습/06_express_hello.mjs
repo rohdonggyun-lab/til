@@ -28,19 +28,28 @@
 // TODO 1 : import express from 'express';
 //          const app = express();
 //          const PORT = process.env.PORT ?? 3000;
-// ✏️ 여기에 작성
+import express from 'express'
+const app = express()
+const PORT = process.env.PORT ?? 3000
 
 // TODO 2 : app.get('/', (req, res) => res.send('헬로 Express'));
 //          app.get('/user', (req, res) => { const { name = 'guest', age = '0' } = req.query; res.send('[user] name : ' + name + ', age: ' + age); });
 //          app.get('/feed', (req, res) => res.send('<ul><li>picture1</li><li>picture2</li><li>picture3</li></ul>'));
 //          app.get('/api/user', (req, res) => { const { name = 'guest', age = '0' } = req.query; res.json({ name, age: Number(age) }); });
-// ✏️ 여기에 작성
+app.get('/', (req, res) => res.send('헬로 Express'));
+app.get('/user', (req, res) => { const { name = 'guest', age = '0' } = req.query; res.send('[user] name : ' + name + ', age: ' + age); });
+app.get('/feed', (req, res) => res.send('<ul><li>picture1</li><li>picture2</li><li>picture3</li></ul>'));
+app.get('/api/user', (req, res) => { const { name = 'guest', age = '0' } = req.query; res.json({ name, age: Number(age) }); });
+
+
 
 // TODO 3 : app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
-// ✏️ 여기에 작성
+app.use((req, res) => res.status(404).json({ error: 'Not Found' }));
+app.use((err, req, res, next) => res.status(500).json({err : 'server err'}))
 
 // TODO 4 : app.listen(PORT, () => console.log('Express 서버 시작 : http://localhost:' + PORT));
-// ✏️ 여기에 작성
+app.listen(PORT, () => console.log('Express 서버 시작 : http://localhost:' + PORT));
+
 
 // 🤔 생각해 보기
 //   1) 404 처리 app.use 를 app.get 들보다 위에 쓰면 어떻게 될까?

@@ -35,10 +35,14 @@ const send = (res, status, body, type = 'text/plain') => {
 //          const user = (req, res, url) => send(res, 200, '[user] name : ' + (url.searchParams.get('name') ?? 'guest') + ', age: ' + (url.searchParams.get('age') ?? '0'));
 //          const feed = (req, res) => send(res, 200, '<ul>…</ul>', 'text/html');
 //          const boom = () => { throw new Error('일부러 발생시킨 오류'); };
-// ✏️ 여기에 작성
+const home = (req, res) => send(res, 200, 'HOME');
+const user = (req, res, url) => send(res, 200, '[user] name : ' + (url.searchParams.get('name') ?? 'guest') + ', age: ' + (url.searchParams.get('age') ?? '0'));
+const feed = (req, res) => send(res, 200, '<ul>…</ul>', 'text/html');
+const boom = () => { throw new Error('일부러 발생시킨 오류'); };
 
 // TODO 2 : const routes = { '/': home, '/user': user, '/feed': feed, '/error': boom };
-// ✏️ 여기에 작성
+const routes = { '/': home, '/user': user, '/feed': feed, '/error': boom };
+
 
 const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://' + req.headers.host);
@@ -46,10 +50,12 @@ const server = http.createServer((req, res) => {
     // TODO 3 : if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return send(res, 405, '405 method not allowed'); }
     //          const handler = Object.hasOwn(routes, url.pathname) ? routes[url.pathname] : null;
     //          if (!handler) return send(res, 404, '404 page not found');
-    // ✏️ 여기에 작성
+if (req.method !== 'GET') { res.setHeader('Allow', 'GET'); return send(res, 405, '405 method not allowed'); }
+const handler = Object.hasOwn(routes, url.pathname) ? routes[url.pathname] : null;
+if (!handler) return send(res, 404, '404 page not found');
 
     // TODO 4 : try { handler(req, res, url); } catch (err) { console.error('처리 중 오류 : ' + err.message); send(res, 500, '500 server error'); }
-    // ✏️ 여기에 작성
+try { handler(req, res, url); } catch (err) { console.error('처리 중 오류 : ' + err.message); send(res, 500, '500 server error'); }
 
 });
 
